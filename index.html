@@ -80,6 +80,8 @@
   #done{display:none;text-align:center;padding:40px 16px}
   #done h2{color:var(--acc)}
   .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:9}
+  .ngps{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f8fafd;font-size:14px}
+  .ngps .gw{color:#c5221f;font-size:13px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -706,6 +708,28 @@ function eCardsHtml(cards){
   if(!cards||!cards.length) return '';
   return `<section><h2>名刺<small>${cards.length}枚</small></h2><div class="body">`+cards.map(c=>`<div class="mcard"><div>${c.frontThumb?eImg(c.frontThumb,c.frontId,c.frontRot,1):''} ${c.backThumb?eImg(c.backThumb,c.backId,c.backRot,1):''}</div><b>${eEsc(c.担当者名||'（名前なし）')}</b> ${eEsc([c.部署,c.役職].filter(Boolean).join(' '))}<small style="display:block;color:var(--sub)">${eEsc([c.携帯&&'携帯 '+c.携帯,c.電話&&'電話 '+c.電話,c.メール].filter(Boolean).join('　'))}</small><small style="display:block;color:var(--sub)">もらった日 ${eEsc(c.もらった日)}　${eEsc(c.営業担当)}</small></div>`).join('')+'</div></section>';
 }
+// ----- 一日の動き（位置記録アプリから届いた位置） -----
+function eGpsHtml(g){
+  const x=g.gps; if(!x) return '';
+  const len=m=>m>=60?Math.floor(m/60)+'時間'+(m%60?m%60+'分':''):m+'分';
+  const ll=s=>`<a href="https://www.google.com/maps?q=${s.la},${s.lo}" target="_blank" rel="noopener" style="font-size:12px">地図</a>`;
+  if(!x.n) return `<div class="ngps"><b>動き</b>　<span style="color:var(--sub)">位置の記録なし</span></div>`;
+  let h=`<div class="ngps"><b>動き</b>　${eEsc(x.first)}〜${eEsc(x.last)}　約${x.km}km　止まった所 ${x.stays.length}か所`;
+  if(x.blankMin) h+=`<div style="color:#c5221f;font-weight:bold;margin-top:4px">空白の時間 合計 ${len(x.blankMin)}</div>`;
+  const w=[];
+  x.gaps.forEach(a=>w.push([a.from,`⚠ ${eEsc(a.from)}〜${eEsc(a.to)}　位置が届いていない（${len(a.min)}）`]));
+  x.noVisitStays.forEach(a=>w.push([a.from,`⚠ ${eEsc(a.from)}〜${eEsc(a.to)}　営業記録のない滞在（${len(a.work)}） ${ll(a)}`]));
+  x.mismatch.forEach(a=>w.push([a.時刻,`⚠ ${eEsc(a.時刻)} ${eEsc(a.会社名)}　記録の場所に行った跡がない`]));
+  w.sort((a,b)=>a[0].localeCompare(b[0])).forEach(a=>{h+=`<div class="gw">${a[1]}</div>`;});
+  h+=`<details style="margin-top:4px"><summary>止まった所の一覧</summary>`+x.stays.map((a,i)=>`<div style="font-size:13px">${i+1}. ${eEsc(a.from)}〜${eEsc(a.to)}（${len(a.min)}） ${a.visit?'<span style="color:#188038">'+eEsc(a.visit)+'</span>':a.home?'会社':'<span style="color:#c5221f">記録なし</span>'} ${ll(a)}</div>`).join('')+`</details>`;
+  h+=`<button class="noprint" style="margin-top:6px" onclick="eGpsMap(this,'${eEsc(g.name)}')">🗺 一日の道すじを地図で見る</button><div class="gmap"></div></div>`;
+  return h;
+}
+async function eGpsMap(btn,name){
+  const box=btn.nextElementSibling; btn.disabled=true; box.innerHTML='<div class="hint">地図を作っています…</div>';
+  try{ const u=await eRun('gpsMap',eCode(),name,nDay.replace(/-/g,'/')); box.innerHTML=u?`<img src="${u}" style="width:100%;max-width:640px;margin-top:6px;border-radius:8px"><div class="hint">緑＝営業記録あり　赤・だいだい＝記録のない滞在　灰色＝会社　数字は止まった順</div>`:'<div class="hint">位置の記録がありません</div>'; btn.hidden=true; }
+  catch(e){ box.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>'; btn.disabled=false; }
+}
 let nDay='';
 async function eNippo(day){
   document.getElementById('eFoot').hidden=true;
@@ -716,7 +740,7 @@ async function eNippo(day){
   try{
     const r=await eRun('eigyoNippo',eCode(),nDay.replace(/-/g,'/'));
     const tot=r.groups.reduce((a,g)=>a+g.recs.length,0);
-    document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件</div>`+(r.groups.length?r.groups.map(g=>`<section><h2>${eEsc(g.name)}<small>${g.recs.length?'訪問'+g.recs.length+'件':'記録なし'}${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body">${g.recs.map(x=>`<div class="nrec" onclick="eOpen('${eEsc(x.id)}')">${x.訪問時刻?`<b style="color:var(--acc)">${eEsc(x.訪問時刻)}</b> `:''}<b>${eEsc(x.会社名)}</b>${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}${x.新規?'<span class="tag">新</span>':''}${['話した内容','次にやること','次の訪問予定日','今の弁当業者','提案した単価','試食'].filter(k=>x[k]).map(k=>`<div style="white-space:pre-wrap"><small style="color:var(--sub)">${k}</small>　${eEsc(x[k])}</div>`).join('')}</div>`).join('')||'<div class="hint">この日の営業の記録はありません</div>'}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
+    document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件</div>`+(r.groups.length?r.groups.map(g=>`<section><h2>${eEsc(g.name)}<small>${g.recs.length?'訪問'+g.recs.length+'件':'記録なし'}${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body">${g.recs.map(x=>`<div class="nrec" onclick="eOpen('${eEsc(x.id)}')">${x.訪問時刻?`<b style="color:var(--acc)">${eEsc(x.訪問時刻)}</b> `:''}<b>${eEsc(x.会社名)}</b>${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}${x.新規?'<span class="tag">新</span>':''}${['話した内容','次にやること','次の訪問予定日','今の弁当業者','提案した単価','試食'].filter(k=>x[k]).map(k=>`<div style="white-space:pre-wrap"><small style="color:var(--sub)">${k}</small>　${eEsc(x[k])}</div>`).join('')}</div>`).join('')||'<div class="hint">この日の営業の記録はありません</div>'}${eGpsHtml(g)}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
   }catch(e){document.getElementById('nRes').innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
   window.scrollTo(0,0);
 }
