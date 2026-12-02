@@ -621,7 +621,7 @@ async function eHome(){
   const m=document.getElementById('eigyo');
   const code=eCode();
   if(!code){m.innerHTML=`<section><h2>合言葉</h2><div class="body"><div class="f"><label>自分の合言葉</label><input type="text" id="eCodeIn"></div><button class="big" onclick="eSetCode()">はじめる</button></div></section>`;return;}
-  m.innerHTML=`<button class="big" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
+  m.innerHTML=`<button class="big" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先と競合）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
   try{
     E.list=await eRun('eigyoList',code);
     document.getElementById('eCnt').textContent=E.list.length+'件';
@@ -743,6 +743,82 @@ async function eNippo(day){
     document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件</div>`+(r.groups.length?r.groups.map(g=>`<section><h2>${eEsc(g.name)}<small>${g.recs.length?'訪問'+g.recs.length+'件':'記録なし'}${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body">${g.recs.map(x=>`<div class="nrec" onclick="eOpen('${eEsc(x.id)}')">${x.訪問時刻?`<b style="color:var(--acc)">${eEsc(x.訪問時刻)}</b> `:''}<b>${eEsc(x.会社名)}</b>${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}${x.新規?'<span class="tag">新</span>':''}${['話した内容','次にやること','次の訪問予定日','今の弁当業者','提案した単価','試食'].filter(k=>x[k]).map(k=>`<div style="white-space:pre-wrap"><small style="color:var(--sub)">${k}</small>　${eEsc(x[k])}</div>`).join('')}</div>`).join('')||'<div class="hint">この日の営業の記録はありません</div>'}${eGpsHtml(g)}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
   }catch(e){document.getElementById('nRes').innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
   window.scrollTo(0,0);
+}
+// ----- 営業の地図（営業先・訪問 ＋ 競合を見た）2026-12-03 -----
+const MAPC={'秀勝':'#d32f2f','朝日給食':'#f57c00','はやし':'#7b1fa2','浜の家':'#0288d1','谷口':'#5d4037','その他':'#616161','未記入':'#9e9e9e','なし':'#2e7d32','ランチ花梨':'#1f6b4f'};
+let MP={d:null,map:null,lay:null,show:{p:true,s:true},rv:{},tanto:''};
+function eMapLib(){
+  if(window.L) return Promise.resolve();
+  return new Promise((ok,ng)=>{
+    const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>ng(new Error('地図の部品が読み込めませんでした'));document.head.appendChild(s);
+  });
+}
+async function eMap(){
+  const m=document.getElementById('eigyo');
+  m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2>地図（営業先と競合）<small id="mpAt"></small></h2><div class="body"><div id="mpCtl" class="hint">読み込み中…（はじめは位置を調べるので少し時間がかかります）</div><div id="mpMap" style="height:62vh;min-height:360px;border-radius:10px;margin-top:8px;background:#e8ece8"></div><div class="hint" style="margin-top:6px">● 丸＝営業先（中の字は見込み A・B・C／済＝契約済み）　◆ ひし形＝ドライバーが競合を見た所　色＝今の業者</div></div></section><section><h2>エリアごとのまとめ</h2><div class="body" id="mpArea"><div class="hint">読み込み中…</div></div></section>`;
+  try{
+    const [d]=await Promise.all([eRun('eigyoMapData',eCode()),eMapLib()]);
+    MP.d=d;MP.map=null;MP.rv={};Object.keys(MAPC).forEach(k=>MP.rv[k]=true);
+    document.getElementById('mpAt').textContent=d.at+' 時点';
+    eMapCtl();eMapDraw();eMapArea();
+  }catch(e){document.getElementById('mpCtl').innerHTML='<span style="color:var(--warn)">'+eEsc(e.message||e)+'</span>';}
+}
+function eMapCtl(){
+  const d=MP.d,used={};d.prospects.concat(d.sightings).forEach(x=>used[x.rival]=1);
+  const chip=(id,on,label,col)=>`<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:14px"><input type="checkbox" ${on?'checked':''} onchange="${id}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col||'#999'}"></span>${eEsc(label)}</label>`;
+  let h='<div>'+chip("MP.show.p=this.checked;eMapDraw()",MP.show.p,'営業先 '+d.prospects.length+'件','#1f6b4f')+chip("MP.show.s=this.checked;eMapDraw()",MP.show.s,'競合を見た '+d.sightings.length+'件','#616161')+'</div><div>'+
+    Object.keys(MAPC).filter(k=>used[k]).map(k=>chip(`MP.rv['${k}']=this.checked;eMapDraw()`,MP.rv[k],k==='なし'?'弁当なし':k,MAPC[k])).join('')+'</div>';
+  if(d.all){const ts=[...new Set(d.prospects.map(p=>p.tanto))].sort();h+=`<div style="margin-top:4px">営業担当：<select onchange="MP.tanto=this.value;eMapDraw();eMapArea()"><option value="">全員</option>${ts.map(t=>`<option${MP.tanto===t?' selected':''}>${eEsc(t)}</option>`).join('')}</select></div>`;}
+  const noPos=d.prospects.filter(p=>p.lat==null).length+d.sightings.filter(s=>s.lat==null).length;
+  if(noPos)h+=`<div class="hint">場所がわからず地図に出せないもの：${noPos}件（住所を入れると出ます）</div>`;
+  document.getElementById('mpCtl').innerHTML=h;
+}
+function eMapPop(p){
+  const r=(k,v)=>v?`<div><b>${k}</b> ${eEsc(v)}</div>`:'';
+  return `<div style="font-size:13px;line-height:1.5;min-width:200px"><div style="font-size:15px;font-weight:bold">${eEsc(p.name)}</div>`+r('状態',p.state+(p.mikomi?'（見込み '+p.mikomi+'）':''))+r('今の業者',p.rivalRaw||'（未記入）')+r('今の食数',p.mealsRaw)+r('今の単価',p.price)+r('最終訪問',p.last+(p.visits>1?'（'+p.visits+'回）':''))+r('担当',p.tanto)+r('次にやること',p.next)+r('次の訪問',p.nextDay)+r('話した内容',p.talk)+r('住所',p.addr)+(p.pos&&p.pos!=='住所どおり'?`<div style="color:#888">場所：${eEsc(p.pos)}</div>`:'')+
+    `<a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}" target="_blank">Googleマップで開く</a></div>`;
+}
+function eMapPopS(s){
+  const r=(k,v)=>v?`<div><b>${k}</b> ${eEsc(v)}</div>`:'';
+  return `<div style="font-size:13px;line-height:1.5;min-width:200px"><div style="font-size:15px;font-weight:bold">◆ ${eEsc(s.rivalRaw||s.rival)} を見た</div>`+r('場所',s.name)+r('食数のめやす',s.meals)+r('見た日',s.day)+r('見た人',s.who+(s.office?'（'+s.office+'）':''))+r('コース',s.course)+r('メモ',s.memo)+r('住所',s.addr)+
+    `<a href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}" target="_blank">Googleマップで開く</a></div>`;
+}
+function eMapDraw(){
+  const d=MP.d;if(!d||!window.L)return;
+  if(!MP.map){
+    MP.map=L.map('mpMap',{zoomControl:true}).setView([34.85,134.75],10);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>'}).addTo(MP.map);
+    MP.lay=L.layerGroup().addTo(MP.map);
+  }
+  MP.lay.clearLayers();const pts=[];
+  if(MP.show.p)d.prospects.forEach(p=>{
+    if(p.lat==null||!MP.rv[p.rival]||(MP.tanto&&p.tanto!==MP.tanto))return;
+    const c=MAPC[p.rival]||'#616161',t=p.state==='契約済み'?'済':(p.mikomi||'・'),dim=p.state==='見送り'?'opacity:.45;':'';
+    const ic=L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:`<div style="${dim}width:26px;height:26px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);color:#fff;font:bold 13px/26px sans-serif;text-align:center">${eEsc(t)}</div>`});
+    L.marker([p.lat,p.lng],{icon:ic}).bindPopup(eMapPop(p)).addTo(MP.lay);pts.push([p.lat,p.lng]);
+  });
+  if(MP.show.s)d.sightings.forEach(s=>{
+    if(s.lat==null||!MP.rv[s.rival])return;
+    const c=MAPC[s.rival]||'#616161';
+    const ic=L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],html:`<div style="width:16px;height:16px;margin:3px;transform:rotate(45deg);background:${c};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)"></div>`});
+    L.marker([s.lat,s.lng],{icon:ic}).bindPopup(eMapPopS(s)).addTo(MP.lay);pts.push([s.lat,s.lng]);
+  });
+  if(pts.length&&!MP.fit){MP.map.fitBounds(pts,{padding:[30,30],maxZoom:14});MP.fit=1;}
+  setTimeout(()=>MP.map.invalidateSize(),50);
+}
+function eMapArea(){
+  const d=MP.d,area={};
+  d.prospects.filter(p=>!MP.tanto||p.tanto===MP.tanto).forEach(p=>{
+    const a=area[p.city]||(area[p.city]={city:p.city,n:0,open:0,won:0,rv:{},seen:0});a.n++;
+    if(p.state==='契約済み')a.won+=p.meals;else if(p.state!=='見送り'){a.open+=p.meals;if(p.meals)a.rv[p.rival]=(a.rv[p.rival]||0)+p.meals;}
+  });
+  d.sightings.forEach(s=>{const a=area[s.city]||(area[s.city]={city:s.city,n:0,open:0,won:0,rv:{},seen:0});a.seen++;});
+  const L2=Object.values(area).sort((x,y)=>y.open-x.open||y.seen-x.seen);
+  if(!L2.length){document.getElementById('mpArea').innerHTML='<div class="hint">まだ記録がありません</div>';return;}
+  const tot=L2.reduce((s,a)=>s+a.open,0);
+  document.getElementById('mpArea').innerHTML=`<div class="hint">まだ取れていない食数＝契約済み・見送り以外の営業先の「今の食数」の合計（全部で ${tot}食）</div><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;border-bottom:1px solid var(--line)"><th>市町</th><th>営業先</th><th>まだ取れて<br>いない食数</th><th>今の業者（食数）</th><th>競合を<br>見た</th></tr>`+
+    L2.map(a=>`<tr style="border-bottom:1px solid var(--line);vertical-align:top"><td>${eEsc(a.city)}</td><td>${a.n}</td><td><b>${a.open}</b>${a.won?`<div class="hint">取れた ${a.won}</div>`:''}</td><td>${Object.entries(a.rv).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span style="color:${MAPC[k]||'#555'}">●</span>${eEsc(k==='なし'?'弁当なし':k)} ${v}`).join('<br>')}</td><td>${a.seen||''}</td></tr>`).join('')+'</table>';
 }
 function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);eNippo(d.toISOString().slice(0,10));}
 // 日報のLINEのリンク（?nippo=1&k=合言葉）から開いたとき
