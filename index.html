@@ -50,6 +50,8 @@
   .f{margin-top:12px}
   .f>label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
   .f>label b{color:var(--warn);font-weight:normal;margin-left:4px}
+  .micB{display:inline-block;margin-top:6px;font-size:15px;padding:9px 16px;border:1px solid var(--acc);border-radius:20px;background:#fff;color:var(--acc);cursor:pointer}
+  .micB.on{background:var(--warn);border-color:var(--warn);color:#fff}
   input[type=text],input[type=tel],input[type=number],input[type=date],input[type=time],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
   textarea{min-height:72px}
   .unit{display:flex;align-items:center;gap:8px}.unit span{color:var(--sub);white-space:nowrap}
@@ -684,7 +686,7 @@ async function aOpen(id){
     ${pr}
     <section><h2>${eEsc(A.plan)}の記録</h2><div class="body">
      <label class="l">結果</label><div class="res">${p.results.map(x=>`<button onclick="aRes(this)" data-v="${eEsc(x)}">${eEsc(x)}</button>`).join('')}</div>
-     <label class="l">お客様の反応（キーボードのマイクで声でも入れられます）</label><textarea id="aMemo"></textarea>
+     <label class="l">お客様の反応</label><textarea id="aMemo"></textarea>${micBtn('aMemo')}
      ${inp?`<div id="aStartBox"><label class="l">新しい単価にする日（「${eEsc(p.priceAt)}」のときに入れる）</label><input type="date" id="aStart" onchange="aIncAll()"></div>`:''}
      <div class="two"><div><label class="l">訪問日</label><input type="date" id="aDate" value="${aToday()}"></div><div><label class="l">次に行く日</label><input type="date" id="aNext"></div></div>
      <label class="l">写真（あれば）</label><input type="file" accept="image/*" capture="environment" id="aPh" onchange="aPhotos(this.files)"><div class="photos" id="aPhs"></div>
@@ -912,6 +914,18 @@ async function eGpsMap(btn,name){
   catch(e){ box.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>'; btn.disabled=false; }
 }
 let nDay='';
+// ----- 声で入れるボタン（話した言葉をその欄に足す）2026-12-04 -----
+let MIC=null;
+function micBtn(id){return (window.SpeechRecognition||window.webkitSpeechRecognition)?`<button type="button" class="micB" onclick="micGo('${id}',this)">&#x1F3A4; 声で入れる</button>`:'';}
+function micGo(id,btn){
+  if(MIC){const m=MIC;MIC=null;try{m.stop();}catch(e){}return;}
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R(),el=document.getElementById(id);
+  r.lang='ja-JP';r.continuous=true;r.interimResults=false;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript.trim();if(t)el.value=(el.value?el.value+(/[。、\s]$/.test(el.value)?'':'。'):'')+t;}};
+  const end=()=>{if(MIC===r)MIC=null;btn.classList.remove('on');btn.innerHTML='&#x1F3A4; 声で入れる';};
+  r.onend=end;r.onerror=e=>{end();toast(e.error==='not-allowed'?'マイクの使用を「許可」してください':'声が聞き取れませんでした。もう一度押してください');};
+  try{r.start();MIC=r;btn.classList.add('on');btn.innerHTML='&#x25A0; 聞いています…（押すと止まります）';}catch(e){toast('声の入力を始められませんでした');}
+}
 // ----- かんたん入力（社長の営業日報フォームと同じ項目を1画面で）2026-12-04 -----
 const Q={id:'',done:[],t:0};
 const QV=['谷口給食','秀勝','入船','三木給食','はやし','朝日給食','浜の家','とくべん','園味給食','ニチリン食堂','まねき食品','センコーフーズ','弁当なし（自分で用意）','わからない'];
@@ -920,17 +934,43 @@ function eQuick(){
   Q.id='';
   const m=document.getElementById('eigyo'),today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2>かんたん入力<small>訪問の記録</small></h2><div class="body">
-   <div class="f"><label>客先名 <span style="color:var(--warn)">必須</span></label><input type="text" id="q_name" list="qNames" placeholder="例：〇〇工業" onchange="eQuickName()"><datalist id="qNames">${E.list.map(r=>`<option value="${eEsc(r.会社名)}">`).join('')}</datalist><div class="hint" id="q_hit">前に行った会社は、名前を入れると前回の内容が出ます</div></div>
+   <div class="f"><label>客先名 <span style="color:var(--warn)">必須</span></label><input type="text" id="q_name" list="qNames" placeholder="例：〇〇工業" onchange="eQuickName()"><datalist id="qNames">${E.list.map(r=>`<option value="${eEsc(r.会社名)}">`).join('')}</datalist><div class="hint" id="q_hit">前に行った会社は、名前を入れると前回の内容が出ます</div><div class="rpBar" style="margin-top:8px"><button type="button" onclick="eQuickNear()">&#x1F4CD; 今いる場所の近くから選ぶ</button><button type="button" onclick="eQuickMap()">&#x1F5FA; 地図でさがす</button></div><div id="q_map"></div></div>
    <div class="f"><label>住所</label><input type="text" id="q_addr" placeholder="市・町だけでもかまいません"></div>
    <div class="f"><label>今の給食会社</label><input type="text" id="q_rival" list="qRivals" placeholder="例：谷口給食"><datalist id="qRivals">${QV.map(v=>`<option value="${eEsc(v)}">`).join('')}</datalist></div>
    <div style="display:flex;gap:8px"><div class="f" style="flex:1"><label>食数</label><input type="text" inputmode="numeric" id="q_meals" placeholder="例：30"></div><div class="f" style="flex:1"><label>単価</label><input type="text" inputmode="numeric" id="q_price" placeholder="例：480"></div></div>
-   <div class="f"><label>コメント（キーボードのマイクで声でも入れられます）</label><textarea id="q_talk" placeholder="例：試食依頼。担当は総務の〇〇さん"></textarea></div>
+   <div class="f"><label>コメント</label><textarea id="q_talk" placeholder="例：試食依頼。担当は総務の〇〇さん"></textarea>${micBtn('q_talk')}</div>
    <div class="f"><label>見込み</label><div class="chips">${RF.find(f=>f.k==='見込み').o.map(o=>`<label><input type="radio" name="q_rank" value="${eEsc(o)}"><span>${eEsc(o)}</span></label>`).join('')}</div></div>
    <div style="display:flex;gap:8px"><div class="f" style="flex:1"><label>訪問日</label><input type="date" id="q_day" value="${today}"></div><div class="f" style="flex:1"><label>次に行く日</label><input type="date" id="q_next"></div></div>
    <button class="big" id="q_btn" onclick="eQuickSave()">登録する</button>
    <div class="hint">報告者は合言葉から自動で入ります。名刺や担当者名をくわしく残すときは、戻って「名刺を撮る」から登録してください。</div>
    <div id="q_done"></div></div></section>`;
   Q.t=Date.now();Q.pos=ePos(8000);eQuickDone();window.scrollTo(0,0);
+}
+function eQuickHits(list,note){
+  Q.hits=list||[];const b=document.getElementById('q_map');if(!b)return;
+  b.innerHTML=Q.hits.length?`<div style="border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden">${Q.hits.map((h,i)=>`<div class="row" onclick="eQuickPick(${i})"><div><b>${eEsc(h.name||h.address)}</b><small style="display:block;color:var(--sub)">${eEsc(h.address||'')}</small></div>${h.d!=null?`<small style="color:var(--sub);white-space:nowrap">${h.d}m</small>`:''}</div>`).join('')}</div><div class="hint">押すと、客先名と住所が入ります。<a href="javascript:void(0)" onclick="document.getElementById('q_map').innerHTML=''">閉じる</a></div>`:'<div class="hint">'+eEsc(note)+'</div>';
+}
+async function eQuickNear(){
+  const b=document.getElementById('q_map');b.innerHTML='<div class="hint">今いる場所を調べています…</div>';
+  try{const c=await eHere();Q.pos=Promise.resolve({lat:c.latitude,lng:c.longitude});b.innerHTML='<div class="hint">まわりの会社をさがしています…</div>';
+    eQuickHits(await eRun('mapNearby',c.latitude,c.longitude),'近くに会社が見つかりませんでした。客先名を入れて「地図でさがす」を押すか、そのまま手で入れてください。');
+  }catch(e){b.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
+}
+async function eQuickMap(){
+  const q=document.getElementById('q_name').value.trim(),b=document.getElementById('q_map');
+  if(!q){toast('客先名（会社名の一部でも）を入れてから押してください');document.getElementById('q_name').focus();return;}
+  b.innerHTML='<div class="hint">地図でさがしています…</div>';
+  try{eQuickHits(await eRun('mapSearch',q),'地図で見つかりませんでした。地名を足す（例：〇〇工業 姫路）か、そのまま手で入れてください。');}
+  catch(e){b.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
+}
+async function eQuickPick(i){
+  const h=Q.hits[i];if(!h)return;
+  if(h.name)document.getElementById('q_name').value=h.name;
+  let ad=h.address||'';
+  if(!ad&&h.lat){try{const p=await eRun('mapPlace',h.lat,h.lng,h.name);ad=p.address||'';}catch(e){}}
+  if(ad)document.getElementById('q_addr').value=String(ad).replace(/^日本、\s*/,'').replace(/^〒\d{3}-\d{4}\s*/,'');
+  document.getElementById('q_map').innerHTML='';
+  toast('地図から客先名と住所を入れました');eQuickName();
 }
 function eQuickDone(){const b=document.getElementById('q_done');if(b)b.innerHTML=Q.done.length?'<h3 style="font-size:15px;color:var(--acc);margin:14px 0 4px">今入れた記録（'+Q.done.length+'件）</h3>'+Q.done.map(x=>`<div class="rpV"><b>${eEsc(x.name)}</b>　${eEsc(x.rank)}<div class="hint">${eEsc(x.rival)}　${eEsc(x.meals)}食　${eEsc(x.price)}</div>${eEsc(x.talk)}</div>`).join(''):'';}
 async function eQuickName(){
