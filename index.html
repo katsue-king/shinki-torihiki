@@ -652,14 +652,15 @@ async function aOpen(id){
   aEl().innerHTML='<section><div class="body muted">読み込み中…</div></section>';A.result='';A.photos=[];
   try{
     const r=await eRun('annaiCust',eCode(),A.plan,id);A.cust=r.cust;const c=r.cust;const p=aPlanObj();
-    let pr='';
-    if(r.prices.length)pr=`<section><h2>単価</h2><div class="body"><table class="pr"><tr><th>メニュー</th><th>今</th><th>新しい単価</th><th>差</th></tr>${r.prices.map(x=>`<tr><td>${eEsc(x.menu)}</td><td>${aYen(x.now)}</td><td><b>${aYen(x.next)}</b></td><td>${(!isNaN(Number(x.now))&&!isNaN(Number(x.next))&&x.next!=='')?(Number(x.next)-Number(x.now)>0?'+':'')+(Number(x.next)-Number(x.now))+'円':''}</td></tr>`).join('')}</table>${r.prices[0].memo?'<p class="muted">'+eEsc(r.prices.map(x=>x.memo).filter(Boolean).join('／'))+'</p>':''}</div></section>`;
+    let pr='';const inp=!!p.priceAt;A.prices=r.prices;
+    if(r.prices.length)pr=`<section><h2>単価（今の契約）</h2><div class="body"><table class="pr"><tr><th>メニュー</th><th>税</th><th>今</th><th>${inp?'決まった単価':'新しい単価'}</th><th>差</th></tr>${r.prices.map((x,i)=>{const d=(!isNaN(Number(x.now))&&x.next!==''&&!isNaN(Number(x.next)))?Number(x.next)-Number(x.now):null;return `<tr><td>${eEsc(x.menu)}${x.agreed?'<br><span class="muted">'+eEsc(x.agreed)+'</span>':''}</td><td>${eEsc(x.tax)}</td><td>${aYen(x.now)}${x.tax==='外税'&&x.inc?'<br><span class="muted">込'+aYen(x.inc)+'</span>':''}${x.tax==='内税'&&x.base?'<br><span class="muted">本体'+aYen(x.base)+'</span>':''}</td><td>${inp?`<input type="number" inputmode="numeric" class="aNx" data-i="${i}" value="${eEsc(x.next)}" placeholder="${eEsc(x.now)}" style="width:80px;padding:6px" oninput="aDiff(this)">`:'<b>'+aYen(x.next)+'</b>'}</td><td class="aDf" data-i="${i}">${d==null?'':(d>0?'+':'')+d+'円'}</td></tr>`;}).join('')}</table>${inp?'<p class="muted">内税の得意先は税込の単価、外税の得意先は本体の単価で入れます。変わらないメニューは空のままでかまいません。</p>':''}${r.prices.some(x=>x.memo)?'<p class="muted">'+eEsc(r.prices.map(x=>x.memo).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join('／'))+'</p>':''}</div></section>`;
     aEl().innerHTML=`<button class="big sub" onclick="aHome()">← 一覧にもどる</button>
     <section><div class="body"><div style="font-size:19px"><b>${eEsc(c.name)}</b></div><div class="muted">${eEsc(c.course)} ${eEsc(c.rj)}　${eEsc(c.addr)}${c.tanto?'　担当 '+eEsc(c.tanto):''}</div>${c.lat!=null&&!isNaN(c.lat)?`<a class="muted" href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank">地図で開く</a>`:''}</div></section>
     ${pr}
     <section><h2>${eEsc(A.plan)}の記録</h2><div class="body">
      <label class="l">結果</label><div class="res">${p.results.map(x=>`<button onclick="aRes(this)" data-v="${eEsc(x)}">${eEsc(x)}</button>`).join('')}</div>
      <label class="l">お客様の反応（キーボードのマイクで声でも入れられます）</label><textarea id="aMemo"></textarea>
+     ${inp?`<div id="aStartBox"><label class="l">新しい単価にする日（「${eEsc(p.priceAt)}」のときに入れる）</label><input type="date" id="aStart"></div>`:''}
      <div class="two"><div><label class="l">訪問日</label><input type="date" id="aDate" value="${aToday()}"></div><div><label class="l">次に行く日</label><input type="date" id="aNext"></div></div>
      <label class="l">写真（あれば）</label><input type="file" accept="image/*" capture="environment" id="aPh" onchange="aPhotos(this.files)"><div class="photos" id="aPhs"></div>
      <button class="big" id="aSend" onclick="aSend()">記録する</button></div></section>
@@ -667,6 +668,7 @@ async function aOpen(id){
     window.scrollTo(0,0);
   }catch(e){alert(e.message||e);aHome();}
 }
+function aDiff(el){const x=A.prices[el.dataset.i];const td=document.querySelector('.aDf[data-i="'+el.dataset.i+'"]');const v=el.value.trim();td.textContent=(v===''||isNaN(Number(v))||isNaN(Number(x.now)))?'':((Number(v)-Number(x.now)>0?'+':'')+(Number(v)-Number(x.now))+'円');}
 function aRes(b){A.result=b.dataset.v;document.querySelectorAll('#annai .res button').forEach(x=>x.classList.toggle('on',x===b));}
 function aPhotos(files){
   [...files].slice(0,4-A.photos.length).forEach(f=>{const img=new Image();const u=URL.createObjectURL(f);
@@ -677,7 +679,14 @@ function aPhotos(files){
 function aSend(){
   if(!A.result)return alert('結果を選んでください');
   const b=document.getElementById('aSend');b.disabled=true;b.textContent='送っています…';
-  const rec={plan:A.plan,id:A.cust.id,result:A.result,memo:document.getElementById('aMemo').value.trim(),date:document.getElementById('aDate').value,next:document.getElementById('aNext').value,photos:A.photos.map(d=>({type:'image/jpeg',data:d.split(',')[1]}))};
+  const pl=aPlanObj();let prices=null,start='';
+  if(pl.priceAt&&A.result===pl.priceAt){
+    prices=[...document.querySelectorAll('#annai .aNx')].map(el=>{const x=A.prices[el.dataset.i];return {menu:x.menu,tax:x.tax,now:x.now,next:el.value.trim()};}).filter(x=>x.next!=='');
+    start=(document.getElementById('aStart')||{}).value||'';
+    if(!prices.length){b.disabled=false;b.textContent='記録する';return alert('決まった新しい単価を入れてください');}
+    if(!start){b.disabled=false;b.textContent='記録する';return alert('新しい単価にする日を入れてください');}
+  }
+  const rec={prices:prices,start:start,plan:A.plan,id:A.cust.id,result:A.result,memo:document.getElementById('aMemo').value.trim(),date:document.getElementById('aDate').value,next:document.getElementById('aNext').value,photos:A.photos.map(d=>({type:'image/jpeg',data:d.split(',')[1]}))};
   const go=async()=>{try{const r=await eRun('annaiSave',eCode(),rec);alert(r.name+' を記録しました');A.list=null;aHome();}catch(e){b.disabled=false;b.textContent='記録する';alert(e.message||e);}};
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{rec.lat=p.coords.latitude.toFixed(6);rec.lng=p.coords.longitude.toFixed(6);go();},()=>go(),{timeout:6000,maximumAge:120000});
   else go();
@@ -688,10 +697,12 @@ async function aMine(){
     document.getElementById('aBox').innerHTML=`<section><h2>${A.me.all?'みんなの':'自分の'}記録（新しい順）</h2><div class="body">${l.length?l.map(v=>`<div class="vis" onclick="aOpen('${eEsc(v.id)}')"><b>${eEsc(v.date)}</b> ${eEsc(v.name)}<br>${eEsc(v.result)}${A.me.all?'（'+eEsc(v.who)+'）':''}${v.memo?'<br><span class="muted">'+eEsc(v.memo)+'</span>':''}</div>`).join(''):'<span class="muted">まだありません</span>'}</div></section>`;
   }catch(e){aBox(e.message||e);}
 }
+async function aApply(){if(!confirm('開始日が来た値上げを、今の単価の表に反映しますか？'))return;try{const r=await eRun('annaiApply',eCode());alert('反映しました：'+r.applied+'件（開始日がまだ先のもの '+r.wait+'件）');aProg();}catch(e){alert(e.message||e);}}
 async function aProg(){
   aBox();
   try{const r=await eRun('annaiProg',eCode(),A.plan);const pct=r.total?Math.round(r.done*100/r.total):0;
     let h=`<section><h2>${eEsc(r.plan)}　全体</h2><div class="body"><span class="num">${r.done}</span> / ${r.total}件（${pct}%）　今日の記録 ${r.todayVisits}件<div class="bar"><i style="width:${pct}%"></i></div></div></section>`;
+    if(r.raise){const k=r.raise;h+=`<section><h2>決まった値上げ</h2><div class="body"><span class="num">${k.custs}</span> 件の得意先（${k.rows}メニュー）　単価表に反映待ち ${k.wait}・反映済み ${k.done}<button class="big sub" onclick="aApply()">開始日が来た単価を、今の単価の表に反映する</button>${k.list.length?k.list.map(x=>`<div class="vis"><b>${eEsc(x.name)}</b> ${eEsc(x.menu)}（${eEsc(x.tax)}）<br>${aYen(x.now)} → <b>${aYen(x.next)}</b>　${eEsc(x.start)}から　<span class="muted">${eEsc(x.state)}</span></div>`).join(''):''}</div></section>`;}
     h+=`<section><h2>営業ごと</h2><div class="body">${r.people.length?r.people.map(p=>`<div class="vis"><b>${eEsc(p.who)}</b>　記録${p.visits}回・${p.custs}件<br><span class="muted">${Object.entries(p.results).map(([k,v])=>eEsc(k)+' '+v).join('　')}</span></div>`).join(''):'<span class="muted">まだ記録がありません</span>'}</div></section>`;
     h+=`<section><h2>コースごと（押すとまだの得意先）</h2>${r.courses.map(c=>{const q=c.total?Math.round(c.done*100/c.total):0;return `<details><summary><span>${eEsc(c.course)}</span><span>${c.done} / ${c.total}</span></summary><div style="padding:0 14px"><div class="bar"><i style="width:${q}%"></i></div></div>${c.rest.map(x=>`<div class="row" onclick="aOpen('${eEsc(x.id)}')"><div><b>${eEsc(x.name)}</b><small>${eEsc(x.rj)}</small></div>${x.status?'<span class="tag again">'+eEsc(x.status)+'</span>':'<span class="tag">まだ</span>'}</div>`).join('')}</details>`;}).join('')}</section>`;
     document.getElementById('aBox').innerHTML=h;
