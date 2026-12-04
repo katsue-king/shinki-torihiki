@@ -787,7 +787,7 @@ async function eHome(){
   const m=document.getElementById('eigyo');
   const code=eCode();
   if(!code){m.innerHTML=`<section><h2>合言葉</h2><div class="body"><div class="f"><label>自分の合言葉</label><input type="text" id="eCodeIn"></div><button class="big" onclick="eSetCode()">はじめる</button></div></section>`;return;}
-  m.innerHTML=`<button class="big" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eReport()">&#x1F4CA; 見込み客の一覧・ランク別の集計</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先と競合）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
+  m.innerHTML=`<button class="big" onclick="eQuick()">&#x270F;&#xFE0F; かんたん入力（訪問の記録）</button><button class="big sub" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eReport()">&#x1F4CA; 見込み客の一覧・ランク別の集計</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先と競合）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
   try{
     E.list=await eRun('eigyoList',code);
     document.getElementById('eCnt').textContent=E.list.length+'件';
@@ -897,6 +897,61 @@ async function eGpsMap(btn,name){
   catch(e){ box.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>'; btn.disabled=false; }
 }
 let nDay='';
+// ----- かんたん入力（社長の営業日報フォームと同じ項目を1画面で）2026-12-04 -----
+const Q={id:'',done:[],t:0};
+const QV=['谷口給食','秀勝','入船','三木給食','はやし','朝日給食','浜の家','とくべん','園味給食','ニチリン食堂','まねき食品','センコーフーズ','弁当なし（自分で用意）','わからない'];
+const qNorm=s=>String(s||'').normalize('NFKC').replace(/株式会社|有限会社|合同会社|\(株\)|\(有\)|㈱|㈲|\s/g,'').toLowerCase();
+function eQuick(){
+  Q.id='';
+  const m=document.getElementById('eigyo'),today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2>かんたん入力<small>訪問の記録</small></h2><div class="body">
+   <div class="f"><label>客先名 <span style="color:var(--warn)">必須</span></label><input type="text" id="q_name" list="qNames" placeholder="例：〇〇工業" onchange="eQuickName()"><datalist id="qNames">${E.list.map(r=>`<option value="${eEsc(r.会社名)}">`).join('')}</datalist><div class="hint" id="q_hit">前に行った会社は、名前を入れると前回の内容が出ます</div></div>
+   <div class="f"><label>住所</label><input type="text" id="q_addr" placeholder="市・町だけでもかまいません"></div>
+   <div class="f"><label>今の給食会社</label><input type="text" id="q_rival" list="qRivals" placeholder="例：谷口給食"><datalist id="qRivals">${QV.map(v=>`<option value="${eEsc(v)}">`).join('')}</datalist></div>
+   <div style="display:flex;gap:8px"><div class="f" style="flex:1"><label>食数</label><input type="text" inputmode="numeric" id="q_meals" placeholder="例：30"></div><div class="f" style="flex:1"><label>単価</label><input type="text" inputmode="numeric" id="q_price" placeholder="例：480"></div></div>
+   <div class="f"><label>コメント（キーボードのマイクで声でも入れられます）</label><textarea id="q_talk" placeholder="例：試食依頼。担当は総務の〇〇さん"></textarea></div>
+   <div class="f"><label>見込み</label><div class="chips">${RF.find(f=>f.k==='見込み').o.map(o=>`<label><input type="radio" name="q_rank" value="${eEsc(o)}"><span>${eEsc(o)}</span></label>`).join('')}</div></div>
+   <div style="display:flex;gap:8px"><div class="f" style="flex:1"><label>訪問日</label><input type="date" id="q_day" value="${today}"></div><div class="f" style="flex:1"><label>次に行く日</label><input type="date" id="q_next"></div></div>
+   <button class="big" id="q_btn" onclick="eQuickSave()">登録する</button>
+   <div class="hint">報告者は合言葉から自動で入ります。名刺や担当者名をくわしく残すときは、戻って「名刺を撮る」から登録してください。</div>
+   <div id="q_done"></div></div></section>`;
+  Q.t=Date.now();Q.pos=ePos(8000);eQuickDone();window.scrollTo(0,0);
+}
+function eQuickDone(){const b=document.getElementById('q_done');if(b)b.innerHTML=Q.done.length?'<h3 style="font-size:15px;color:var(--acc);margin:14px 0 4px">今入れた記録（'+Q.done.length+'件）</h3>'+Q.done.map(x=>`<div class="rpV"><b>${eEsc(x.name)}</b>　${eEsc(x.rank)}<div class="hint">${eEsc(x.rival)}　${eEsc(x.meals)}食　${eEsc(x.price)}</div>${eEsc(x.talk)}</div>`).join(''):'';}
+async function eQuickName(){
+  const v=document.getElementById('q_name').value.trim(),k=qNorm(v),hit=document.getElementById('q_hit');
+  const c=k.length>=2?E.list.find(r=>qNorm(r.会社名)===k):null;
+  Q.id='';
+  if(!c){hit.textContent=v?'新しい会社として登録します':'前に行った会社は、名前を入れると前回の内容が出ます';return;}
+  hit.textContent='前回の内容を読み込み中…';
+  try{
+    const r=await eRun('eigyoGet',eCode(),c.id);
+    if(qNorm(document.getElementById('q_name').value)!==k)return;
+    Q.id=c.id;
+    const last=f=>{const x=r.records.find(x=>String(x[f]||'').trim());return x?String(x[f]).trim():'';};
+    const set=(id,val)=>{const el=document.getElementById(id);if(el&&!el.value&&val)el.value=val;};
+    set('q_addr',r.company.住所);set('q_rival',last('今の弁当業者'));set('q_meals',last('今の食数'));set('q_price',last('今の単価'));
+    const rk=String(r.company.見込み||'').charAt(0);if(rk&&!document.querySelector('input[name=q_rank]:checked')){const el=[...document.querySelectorAll('input[name=q_rank]')].find(x=>x.value.charAt(0)===rk);if(el)el.checked=true;}
+    const p=r.records[0];
+    hit.innerHTML='前に行った会社です（'+r.records.length+'回）。'+(p?'前回 '+eEsc(String(p.訪問日).slice(0,10))+'：'+eEsc(String(p.話した内容||'').slice(0,80)):'')+'<br>業者・食数・単価は前回のものを入れました。変わっていたら直してください。';
+  }catch(e){hit.textContent='新しい会社として登録します';}
+}
+async function eQuickSave(){
+  const g=id=>document.getElementById(id).value.trim(),name=g('q_name');
+  if(!name){toast('客先名を入れてください');return;}
+  const rk=document.querySelector('input[name=q_rank]:checked');
+  const rec={'訪問日':g('q_day'),'話した内容':g('q_talk'),'今の弁当業者':g('q_rival'),'今の食数':g('q_meals'),'今の単価':g('q_price'),'見込み':rk?rk.value:'','次の訪問予定日':g('q_next')};
+  if(!rec.話した内容&&!rec.今の弁当業者&&!rec.今の食数&&!rec.見込み){toast('コメントか給食会社・食数・見込みのどれかを入れてください');return;}
+  const btn=document.getElementById('q_btn');btn.disabled=true;btn.textContent='登録中…';
+  const pos=await Promise.race([Q.pos||Promise.resolve(null),new Promise(r=>setTimeout(()=>r(null),1500))]);
+  rec['訪問時刻']=eHHMM(Q.t||Date.now());rec['緯度経度']=pos?pos.lat.toFixed(6)+','+pos.lng.toFixed(6):'';rec['記録方法']='かんたん入力';
+  try{
+    const id=await eRun('eigyoSave',eCode(),{id:Q.id,company:{'会社名':name,'住所':g('q_addr')},record:rec});
+    if(!Q.id)E.list.unshift({id:id,会社名:name,状態:'訪問済み',見込み:rec.見込み,最終訪問日:rec.訪問日.replace(/-/g,'/'),営業担当:'',担当者名:''});
+    Q.done.unshift({name:name,rank:rec.見込み.charAt(0),rival:rec.今の弁当業者,meals:rec.今の食数,price:rec.今の単価,talk:rec.話した内容});
+    const day=g('q_day');toast('「'+name+'」を登録しました');eQuick();document.getElementById('q_day').value=day;
+  }catch(e){toast('登録できませんでした：'+(e.message||e));btn.disabled=false;btn.textContent='登録する';}
+}
 // ----- 見込み客の一覧・集計（社長のフォームと同じ並びの訪問一覧つき）2026-12-04 -----
 const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank',ym:'',wk:''};
 function eRepWeek(x){const m=String(x).match(/^(\d{4})\/(\d{2})\/(\d{2})/);if(!m)return '';const t=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10).replace(/-/g,'/');}
