@@ -100,6 +100,8 @@
 <script>
 // ===== 項目定義（申請書の表面＋裏面の特別食）。k がスプレッドシートの列名になる =====
 const WD=['月','火','水','木','金','土','日','祝'];
+// フリガナはカタカナにそろえる（ひらがなで打っても、入れ終わったらカタカナに直す）
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='フリガナ')t.value=t.value.replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));});
 const UMU=['有','無'];
 const DIST=['有（毎日配送）','有（まとめ置き）','無'];
 const SECTIONS=[
@@ -107,7 +109,7 @@ const SECTIONS=[
   {k:'合言葉',type:'text',req:1,label:'自分の合言葉',hint:'一人ずつ配られた合言葉（一度入れるとこのスマホに記憶されます）'},
   {k:'申請日',type:'date',req:1,today:1},
   {k:'得意先名',type:'text',req:1,map:1,hint:'「地図で探す」で会社名から住所まで入れられます'},
-  {k:'フリガナ',type:'text',ph:'ひらがなで'},
+  {k:'フリガナ',type:'text',ph:'カタカナで（ひらがなで打っても自動でカタカナに直ります）'},
   {k:'前取引メーカー',type:'text'},
   {k:'得意先担当者',type:'text'},{k:'役職',type:'text'},
   {k:'TEL',type:'tel',ph:'079-000-0000'},{k:'FAX',type:'tel'},
