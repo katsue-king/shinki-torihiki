@@ -898,7 +898,10 @@ async function eGpsMap(btn,name){
 }
 let nDay='';
 // ----- 見込み客の一覧・集計（社長のフォームと同じ並びの訪問一覧つき）2026-12-04 -----
-const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank',ym:''};
+const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank',ym:'',wk:''};
+function eRepWeek(x){const m=String(x).match(/^(\d{4})\/(\d{2})\/(\d{2})/);if(!m)return '';const t=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10).replace(/-/g,'/');}
+function eRepWeekLabel(k){const t=new Date(k.replace(/\//g,'-')+'T00:00:00Z'),e=new Date(t);e.setUTCDate(e.getUTCDate()+6);return k.slice(0,4)+'年 '+(t.getUTCMonth()+1)+'/'+t.getUTCDate()+'〜'+(e.getUTCMonth()+1)+'/'+e.getUTCDate();}
+function eRepWho(people){return RP.d.all?`<div class="rpCtl"><select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select></div>`:'';}
 async function eReport(){
   const m=document.getElementById('eigyo');
   m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><div id="rpBox"><section><div class="body hint">読み込み中…</div></section></div>`;
@@ -913,6 +916,7 @@ function eRepRows(){
   if(RP.rank)L=L.filter(r=>r[rk]===RP.rank);
   if(RP.tanto)L=L.filter(r=>r[tt]===RP.tanto);
   if(RP.ym)L=L.filter(r=>String(r[RP.tab==='visit'?1:6]).slice(0,7)===RP.ym);
+  if(RP.wk&&RP.tab==='visit')L=L.filter(r=>eRepWeek(r[1])===RP.wk);
   if(q)L=L.filter(r=>r.join(' ').indexOf(q)>=0);
   const ord={A:1,B:2,C:3,D:4,'未設定':5,'契約済み':6};
   if(RP.tab==='visit')L.sort((a,b)=>RP.sort==='old'?(a[1]<b[1]?-1:1):(a[1]<b[1]?1:-1));
@@ -922,31 +926,37 @@ function eRepRows(){
   return L;
 }
 function eRepDraw(){
-  const d=RP.d,b=document.getElementById('rpBox');if(!b)return;
-  const tabs=[['sum','ランク別'],['month','月別'],['cust','見込み客'],['visit','訪問の一覧']];
+  let d=RP.d;const b=document.getElementById('rpBox');if(!b)return;
+  const tabs=[['sum','ランク別'],['month','月別'],['week','週別'],['cust','見込み客'],['visit','訪問']];
   let h=`<section><h2>見込み客の一覧<small>${eEsc(d.at)} 時点${d.all?'・全員分':'・自分の分'}</small></h2><div class="body"><div class="rpTabs">${tabs.map(t=>`<button class="${RP.tab===t[0]?'on':''}" onclick="RP.tab='${t[0]}';RP.sort='${t[0]==='visit'?'new':'rank'}';eRepDraw()">${t[1]}</button>`).join('')}</div>`;
   if(RP.tab==='sum'){
     const ks=['A','B','C','D','未設定','契約済み'],mean={A:d.meanings[0],B:d.meanings[1],C:d.meanings[2],D:d.meanings[3],'未設定':'ランクがまだ','契約済み':'もう取れた所'};
+    const people=[...new Set(d.custs.map(r=>r[8]))].filter(Boolean).sort(),S={},P={};
+    ks.forEach(k=>S[k]={n:0,meals:0});
+    d.custs.forEach(r=>{const p=P[r[8]]||(P[r[8]]={n:0,am:0});p[r[0]]=(p[r[0]]||0)+1;p.n++;if(r[0]==='A')p.am+=Number(r[4])||0;if(RP.tanto&&r[8]!==RP.tanto)return;const x=S[r[0]]||(S[r[0]]={n:0,meals:0});x.n++;x.meals+=Number(r[4])||0;});
+    d={sum:S,goal:d.goal,all:d.all,at:d.at,meanings:d.meanings};
     const a=d.sum.A.meals,ok=a>=d.goal;
-    h+=`<div class="rpGoal ${ok?'ok':''}">Aの見込み食数の合計 <b>${a}食</b>（月${d.goal}食の目標に${ok?'届いています':'あと'+(d.goal-a)+'食'}）</div>
+    h+=eRepWho(people)+`<div class="rpGoal ${ok?'ok':''}">Aの見込み食数の合計 <b>${a}食</b>（月${d.goal}食の目標に${ok?'届いています':'あと'+(d.goal-a)+'食'}）</div>
     <table class="rpT"><tr><th>ランク</th><th>件数</th><th>見込み食数</th><th>意味</th></tr>${ks.map(k=>`<tr onclick="RP.tab='cust';RP.rank='${k}';eRepDraw()"><td><span class="tag ${k}">${k}</span></td><td>${d.sum[k].n}</td><td>${d.sum[k].meals}</td><td class="hint">${eEsc(mean[k])}</td></tr>`).join('')}</table>
     <p class="hint">行を押すと、そのランクの見込み客が出ます。ランクは営業先を開いて「見込み」を選び直すと変わります。</p>`;
-  }else if(RP.tab==='month'){
+    if(d.all&&!RP.tanto)h+=`<h3 style="font-size:15px;color:var(--acc);margin:14px 0 4px">人別</h3><table class="rpT" style="font-size:13px"><tr><th>担当</th><th>A</th><th>B</th><th>C</th><th>D</th><th>契約<br>済み</th><th>合計</th><th>Aの<br>食数</th></tr>${people.map(p=>{const x=P[p];return `<tr onclick="RP.tanto='${eEsc(p)}';eRepDraw()"><td><b>${eEsc(p)}</b></td><td>${x.A||''}</td><td>${x.B||''}</td><td>${x.C||''}</td><td>${x.D||''}</td><td>${x['契約済み']||''}</td><td>${x.n}</td><td>${x.am}</td></tr>`;}).join('')}</table><p class="hint">人の行を押すと、その人だけの集計になります。</p>`;
+  }else if(RP.tab==='month'||RP.tab==='week'){
+    const wk=RP.tab==='week',key=x=>wk?eRepWeek(x):String(x).slice(0,7),lab=k=>wk?eRepWeekLabel(k):k.slice(0,4)+'年'+Number(k.slice(5))+'月';
     const V=d.visits.filter(r=>!RP.tanto||r[2]===RP.tanto),first={};
     d.visits.forEach(r=>{if(!first[r[4]]||r[1]<first[r[4]])first[r[4]]=r[1];});
     const people=[...new Set(d.visits.map(r=>r[2]))].filter(Boolean).sort(),M={};
-    V.forEach(r=>{const k=String(r[1]).slice(0,7);if(!k)return;const m=M[k]||(M[k]={n:0,c:{},nw:{},p:{}});m.n++;m.c[r[4]]=1;if(String(first[r[4]]).slice(0,7)===k)m.nw[r[4]]=1;m.p[r[2]]=(m.p[r[2]]||0)+1;});
-    const ks=Object.keys(M).sort().reverse(),cols=d.all&&!RP.tanto?people:[];
-    h+=(d.all?`<div class="rpCtl"><select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select></div>`:'')+
-    `<table class="rpT" style="font-size:13px"><tr><th>月</th><th>訪問</th><th>会社</th><th>初めて<br>行った</th>${cols.map(p=>`<th>${eEsc(p)}</th>`).join('')}</tr>${ks.map(k=>{const m=M[k];return `<tr onclick="RP.tab='visit';RP.sort='new';RP.rank='';RP.ym='${k}';eRepDraw()"><td><b>${k.slice(0,4)}年${Number(k.slice(5))}月</b></td><td>${m.n}</td><td>${Object.keys(m.c).length}</td><td>${Object.keys(m.nw).length}</td>${cols.map(p=>`<td>${m.p[p]||''}</td>`).join('')}</tr>`;}).join('')}<tr style="font-weight:bold;cursor:default"><td>合計</td><td>${V.length}</td><td>${new Set(V.map(r=>r[4])).size}</td><td></td>${cols.map(p=>`<td>${V.filter(r=>r[2]===p).length}</td>`).join('')}</tr></table>
-    <p class="hint">訪問＝その月の記録の数、会社＝行った会社の数、初めて行った＝その月に初めて記録がある会社の数です。月の行を押すと、その月の訪問の一覧が出ます。</p>`;
+    V.forEach(r=>{const k=key(r[1]);if(!k)return;const m=M[k]||(M[k]={n:0,c:{},nw:{},p:{}});m.n++;m.c[r[4]]=1;if(key(first[r[4]])===k)m.nw[r[4]]=1;m.p[r[2]]=(m.p[r[2]]||0)+1;});
+    const all=Object.keys(M).sort().reverse(),ks=wk?all.slice(0,26):all,cols=d.all&&!RP.tanto?people:[];
+    h+=eRepWho(people)+
+    `<table class="rpT" style="font-size:13px"><tr><th>${wk?'週（月〜日）':'月'}</th><th>訪問</th><th>会社</th><th>初めて<br>行った</th>${cols.map(p=>`<th>${eEsc(p)}</th>`).join('')}</tr>${ks.map(k=>{const m=M[k];return `<tr onclick="RP.tab='visit';RP.sort='new';RP.rank='';RP.ym='${wk?'':k}';RP.wk='${wk?k:''}';eRepDraw()"><td><b>${lab(k)}</b></td><td>${m.n}</td><td>${Object.keys(m.c).length}</td><td>${Object.keys(m.nw).length}</td>${cols.map(p=>`<td>${m.p[p]||''}</td>`).join('')}</tr>`;}).join('')}${wk?'':`<tr style="font-weight:bold;cursor:default"><td>合計</td><td>${V.length}</td><td>${new Set(V.map(r=>r[4])).size}</td><td></td>${cols.map(p=>`<td>${V.filter(r=>r[2]===p).length}</td>`).join('')}</tr>`}</table>
+    <p class="hint">訪問＝その${wk?'週':'月'}の記録の数、会社＝行った会社の数、初めて行った＝その${wk?'週':'月'}に初めて記録がある会社の数です。行を押すと、その${wk?'週':'月'}の訪問の一覧が出ます。${wk&&all.length>26?'週別は新しい26週分を出しています。':''}</p>`;
   }else{
     const isV=RP.tab==='visit',L=eRepRows();
     const yms=[...new Set((isV?d.visits.map(r=>r[1]):d.custs.map(r=>r[6])).map(x=>String(x).slice(0,7)).filter(x=>x.length===7))].sort().reverse();
     const people=[...new Set((isV?d.visits.map(r=>r[2]):d.custs.map(r=>r[8])))].filter(Boolean).sort();
     h+=`<div class="rpCtl"><select onchange="RP.rank=this.value;eRepDraw()"><option value="">ランク：全部</option>${['A','B','C','D','未設定','契約済み'].map(k=>`<option value="${k}"${RP.rank===k?' selected':''}>${k}</option>`).join('')}</select>`+
       (d.all?`<select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select>`:'')+
-      `<select onchange="RP.ym=this.value;eRepDraw()"><option value="">${isV?'月':'最後に行った月'}：全部</option>${yms.map(k=>`<option value="${k}"${RP.ym===k?' selected':''}>${k.slice(0,4)}年${Number(k.slice(5))}月</option>`).join('')}</select><select onchange="RP.sort=this.value;eRepDraw()">${(isV?[['new','新しい順'],['old','古い順']]:[['rank','ランク順'],['meals','食数の多い順'],['day','最後に行った日の新しい順']]).map(o=>`<option value="${o[0]}"${RP.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+      `<select onchange="RP.ym=this.value;RP.wk='';eRepDraw()"><option value="">${isV?(RP.wk?'週：'+eRepWeekLabel(RP.wk).slice(6):'月：全部'):'最後に行った月：全部'}</option>${yms.map(k=>`<option value="${k}"${RP.ym===k?' selected':''}>${k.slice(0,4)}年${Number(k.slice(5))}月</option>`).join('')}</select><select onchange="RP.sort=this.value;eRepDraw()">${(isV?[['new','新しい順'],['old','古い順']]:[['rank','ランク順'],['meals','食数の多い順'],['day','最後に行った日の新しい順']]).map(o=>`<option value="${o[0]}"${RP.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
       <input type="search" placeholder="会社名・住所・業者でしぼる" value="${eEsc(RP.q)}" onchange="RP.q=this.value;eRepDraw()"></div>
       <div class="hint">${L.length}件${isV?'':'・見込み食数 '+L.reduce((s,r)=>s+(Number(r[4])||0),0)+'食'}</div>
       <button class="big sub" onclick="eRepCopy()">この表をコピーする（エクセルやスプレッドシートに貼れます）</button>`+
