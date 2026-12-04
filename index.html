@@ -523,6 +523,21 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
   #eigyo .rpT{width:100%;border-collapse:collapse;font-size:14px}#eigyo .rpT th,#eigyo .rpT td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left}#eigyo .rpT tr{cursor:pointer}
   #eigyo .rpGoal{padding:10px 12px;border-radius:10px;background:#fde7e2;color:#b3401f;margin-bottom:8px}#eigyo .rpGoal.ok{background:#e3f4e5;color:#2e7d32}
   #eigyo .rpV{border-top:1px solid var(--line);padding:8px 2px;font-size:14px}
+  #eigyo:has(#rpBox){max-width:1320px}
+  #eigyo .rpChips{display:flex;gap:6px;overflow-x:auto;padding:3px 0 7px;align-items:center;-webkit-overflow-scrolling:touch}
+  #eigyo .rpChips .lb{font-size:12px;color:var(--sub);white-space:nowrap;min-width:52px}
+  #eigyo .rpChips button{white-space:nowrap;font-size:14px;padding:7px 13px;border:1px solid var(--line);border-radius:18px;background:#fff;color:#333;cursor:pointer}
+  #eigyo .rpChips button.rkA{background:#fde7e2}#eigyo .rpChips button.rkB{background:#fff4e5}#eigyo .rpChips button.rkC{background:#e8f0fb}#eigyo .rpChips button.rkD{background:#eee}#eigyo .rpChips button.rk契約済み{background:#e3f4e5}
+  #eigyo .rpChips button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:bold}
+  #eigyo .rpBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px;font-size:14px}
+  #eigyo .rpBar button{font-size:13px;padding:6px 12px;border:1px solid var(--acc);border-radius:8px;background:#fff;color:var(--acc);cursor:pointer}
+  #eigyo .rpWide{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
+  #eigyo .rpWide table{border-collapse:collapse;width:100%;font-size:13px}
+  #eigyo .rpWide th{position:sticky;top:0;background:var(--acc);color:#fff;padding:8px 6px;text-align:left;white-space:nowrap;font-weight:bold}
+  #eigyo .rpWide td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+  #eigyo .rpWide tr:nth-child(odd) td{background:#f7faf8}
+  #eigyo .rpWide tr.pt{cursor:pointer}#eigyo .rpWide tr.pt:hover td{background:#e6f2ec}
+  #eigyo .rpWide .nw{white-space:nowrap}#eigyo .rpWide .num{text-align:right;white-space:nowrap}#eigyo .rpWide .sub{color:var(--sub);font-size:12px}
   #eigyo .rec{border-top:1px dashed var(--line);padding:10px 0;font-size:14px;white-space:pre-wrap}
   #eigyo .warn{background:#fff4e5;border:1px solid #f0c48a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
   #eigyo img.card{max-width:100%;border-radius:8px;margin-top:8px}
@@ -953,10 +968,11 @@ async function eQuickSave(){
   }catch(e){toast('登録できませんでした：'+(e.message||e));btn.disabled=false;btn.textContent='登録する';}
 }
 // ----- 見込み客の一覧・集計（社長のフォームと同じ並びの訪問一覧つき）2026-12-04 -----
-const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank',ym:'',wk:''};
+const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank',ym:'',wk:'',min:''};
 function eRepWeek(x){const m=String(x).match(/^(\d{4})\/(\d{2})\/(\d{2})/);if(!m)return '';const t=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10).replace(/-/g,'/');}
 function eRepWeekLabel(k){const t=new Date(k.replace(/\//g,'-')+'T00:00:00Z'),e=new Date(t);e.setUTCDate(e.getUTCDate()+6);return k.slice(0,4)+'年 '+(t.getUTCMonth()+1)+'/'+t.getUTCDate()+'〜'+(e.getUTCMonth()+1)+'/'+e.getUTCDate();}
-function eRepWho(people){return RP.d.all?`<div class="rpCtl"><select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select></div>`:'';}
+function eRepWho(people){return RP.d.all?eRepChips('担当','tanto',[['','全員']].concat(people.map(p=>[p,p]))):'';}
+function eRepChips(label,key,opts){const cur=key==='ym'&&RP.wk?'__wk':String(RP[key]||'');return `<div class="rpChips"><span class="lb">${label}</span>${opts.map(o=>`<button class="${cur===String(o[0])?'on':''}${key==='rank'&&o[0]?' rk'+eEsc(o[0]):''}" onclick="${o[0]==='__wk'?'':`RP.${key}='${eEsc(o[0])}';${key==='ym'?"RP.wk='';":''}eRepDraw()`}">${eEsc(o[1])}</button>`).join('')}</div>`;}
 async function eReport(){
   const m=document.getElementById('eigyo');
   m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><div id="rpBox"><section><div class="body hint">読み込み中…</div></section></div>`;
@@ -972,11 +988,13 @@ function eRepRows(){
   if(RP.tanto)L=L.filter(r=>r[tt]===RP.tanto);
   if(RP.ym)L=L.filter(r=>String(r[RP.tab==='visit'?1:6]).slice(0,7)===RP.ym);
   if(RP.wk&&RP.tab==='visit')L=L.filter(r=>eRepWeek(r[1])===RP.wk);
+  if(RP.min&&RP.tab!=='visit')L=L.filter(r=>(Number(r[4])||0)>=Number(RP.min));
   if(q)L=L.filter(r=>r.join(' ').indexOf(q)>=0);
   const ord={A:1,B:2,C:3,D:4,'未設定':5,'契約済み':6};
   if(RP.tab==='visit')L.sort((a,b)=>RP.sort==='old'?(a[1]<b[1]?-1:1):(a[1]<b[1]?1:-1));
   else if(RP.sort==='meals')L.sort((a,b)=>(Number(b[4])||0)-(Number(a[4])||0));
   else if(RP.sort==='day')L.sort((a,b)=>a[6]<b[6]?1:-1);
+  else if(RP.sort==='old')L.sort((a,b)=>a[6]<b[6]?-1:1);
   else L.sort((a,b)=>(ord[a[0]]||9)-(ord[b[0]]||9)||(Number(b[4])||0)-(Number(a[4])||0));
   return L;
 }
@@ -1006,17 +1024,22 @@ function eRepDraw(){
     `<table class="rpT" style="font-size:13px"><tr><th>${wk?'週（月〜日）':'月'}</th><th>訪問</th><th>会社</th><th>初めて<br>行った</th>${cols.map(p=>`<th>${eEsc(p)}</th>`).join('')}</tr>${ks.map(k=>{const m=M[k];return `<tr onclick="RP.tab='visit';RP.sort='new';RP.rank='';RP.ym='${wk?'':k}';RP.wk='${wk?k:''}';eRepDraw()"><td><b>${lab(k)}</b></td><td>${m.n}</td><td>${Object.keys(m.c).length}</td><td>${Object.keys(m.nw).length}</td>${cols.map(p=>`<td>${m.p[p]||''}</td>`).join('')}</tr>`;}).join('')}${wk?'':`<tr style="font-weight:bold;cursor:default"><td>合計</td><td>${V.length}</td><td>${new Set(V.map(r=>r[4])).size}</td><td></td>${cols.map(p=>`<td>${V.filter(r=>r[2]===p).length}</td>`).join('')}</tr>`}</table>
     <p class="hint">訪問＝その${wk?'週':'月'}の記録の数、会社＝行った会社の数、初めて行った＝その${wk?'週':'月'}に初めて記録がある会社の数です。行を押すと、その${wk?'週':'月'}の訪問の一覧が出ます。${wk&&all.length>26?'週別は新しい26週分を出しています。':''}</p>`;
   }else{
-    const isV=RP.tab==='visit',L=eRepRows();
+    const isV=RP.tab==='visit',L=eRepRows(),wide=window.innerWidth>=900;
     const yms=[...new Set((isV?d.visits.map(r=>r[1]):d.custs.map(r=>r[6])).map(x=>String(x).slice(0,7)).filter(x=>x.length===7))].sort().reverse();
     const people=[...new Set((isV?d.visits.map(r=>r[2]):d.custs.map(r=>r[8])))].filter(Boolean).sort();
-    h+=`<div class="rpCtl"><select onchange="RP.rank=this.value;eRepDraw()"><option value="">ランク：全部</option>${['A','B','C','D','未設定','契約済み'].map(k=>`<option value="${k}"${RP.rank===k?' selected':''}>${k}</option>`).join('')}</select>`+
-      (d.all?`<select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select>`:'')+
-      `<select onchange="RP.ym=this.value;RP.wk='';eRepDraw()"><option value="">${isV?(RP.wk?'週：'+eRepWeekLabel(RP.wk).slice(6):'月：全部'):'最後に行った月：全部'}</option>${yms.map(k=>`<option value="${k}"${RP.ym===k?' selected':''}>${k.slice(0,4)}年${Number(k.slice(5))}月</option>`).join('')}</select><select onchange="RP.sort=this.value;eRepDraw()">${(isV?[['new','新しい順'],['old','古い順']]:[['rank','ランク順'],['meals','食数の多い順'],['day','最後に行った日の新しい順']]).map(o=>`<option value="${o[0]}"${RP.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
-      <input type="search" placeholder="会社名・住所・業者でしぼる" value="${eEsc(RP.q)}" onchange="RP.q=this.value;eRepDraw()"></div>
-      <div class="hint">${L.length}件${isV?'':'・見込み食数 '+L.reduce((s,r)=>s+(Number(r[4])||0),0)+'食'}</div>
-      <button class="big sub" onclick="eRepCopy()">この表をコピーする（エクセルやスプレッドシートに貼れます）</button>`+
-      (d.all?`<button class="big sub" onclick="eRepSheet(this)">スプレッドシートに出して開く（並べ替え・絞り込み用）</button>`:'');
-    if(isV)h+=L.slice(0,300).map(r=>`<div class="rpV"><b>${eEsc(r[1])}</b>　${eEsc(r[4])}　<span class="tag ${eEsc(r[9])}">${eEsc(r[9]||'－')}</span><div class="hint">${eEsc(r[2])}　${eEsc(r[3]||'業者？')}　${eEsc(r[6]||'?')}食　${eEsc(r[7])}</div>${eEsc(r[8])}</div>`).join('')+(L.length>300?'<div class="hint">ここには新しい300件まで出しています。全部はコピーかスプレッドシートで見てください。</div>':'');
+    h+=eRepChips('ランク','rank',[['','全部'],['A','A'],['B','B'],['C','C'],['D','D'],['契約済み','契約済み'],['未設定','未設定']])+
+      (d.all?eRepChips('担当','tanto',[['','全員']].concat(people.map(p=>[p,p]))):'')+
+      eRepChips(isV?'月':'最後に行った月','ym',[['','全部']].concat(RP.wk&&isV?[['__wk','週 '+eRepWeekLabel(RP.wk).slice(6)]]:[]).concat(yms.map(k=>[k,Number(k.slice(5))+'月'+(k.slice(0,4)===yms[0].slice(0,4)?'':'（'+k.slice(0,4)+'年）')])))+
+      (isV?'':eRepChips('食数','min',[['','全部'],['10','10食以上'],['20','20食以上'],['30','30食以上'],['50','50食以上']]))+
+      eRepChips('並べ方','sort',isV?[['new','新しい順'],['old','古い順']]:[['rank','ランク順'],['meals','食数の多い順'],['day','最近行った順'],['old','しばらく行っていない順']])+
+      `<div class="rpCtl"><input type="search" placeholder="会社名・住所・業者の一部を入れてさがす" value="${eEsc(RP.q)}" onchange="RP.q=this.value;eRepDraw()"></div>
+      <div class="rpBar"><b>${L.length}件</b>${isV?'':'　見込み食数 <b>'+L.reduce((s,r)=>s+(Number(r[4])||0),0)+'食</b>'}${(RP.rank||RP.tanto||RP.ym||RP.wk||RP.min||RP.q)?'<button onclick="RP.rank=RP.tanto=RP.ym=RP.wk=RP.q=RP.min=\'\';eRepDraw()">しぼり込みを全部はずす</button>':''}<button onclick="eRepCopy()">この表をコピー</button>${d.all?'<button onclick="eRepSheet(this)">スプレッドシートに出す</button>':''}</div>`;
+    if(wide){
+      const head=isV?['訪問日','客先名','ランク','担当','給食会社','食数','単価','コメント','住所']:['ランク','客先名','今の業者','食数','単価','最後に行った日','回数'].concat(d.all?['担当']:[]).concat(['最新のコメント','次に行く日','住所']);
+      const tg=k=>`<span class="tag ${eEsc(k)}">${eEsc(k||'－')}</span>`;
+      h+=`<div class="rpWide"><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${(isV?L.slice(0,500).map(r=>`<tr><td class="nw">${eEsc(r[1])}</td><td><b>${eEsc(r[4])}</b></td><td>${tg(r[9])}</td><td class="nw">${eEsc(r[2])}</td><td>${eEsc(r[3])}</td><td class="num">${eEsc(r[6])}</td><td class="nw">${eEsc(r[7])}</td><td>${eEsc(r[8])}</td><td class="sub">${eEsc(r[5])}</td></tr>`):L.map(r=>`<tr class="pt" onclick="eOpen('${eEsc(r[12])}')"><td>${tg(r[0])}</td><td><b>${eEsc(r[1])}</b></td><td>${eEsc(r[3])}</td><td class="num">${eEsc(r[4])}</td><td class="nw">${eEsc(r[5])}</td><td class="nw">${eEsc(r[6])}</td><td class="num">${r[7]}</td>${d.all?`<td class="nw">${eEsc(r[8])}</td>`:''}<td>${eEsc(r[9])}</td><td class="nw">${eEsc(r[11])}</td><td class="sub">${eEsc(r[2])}</td></tr>`)).join('')}</table></div>${isV&&L.length>500?'<div class="hint">ここには500件まで出しています。しぼり込むか、コピーで全部を出してください。</div>':''}`;
+    }
+    else if(isV)h+=L.slice(0,300).map(r=>`<div class="rpV"><b>${eEsc(r[1])}</b>　${eEsc(r[4])}　<span class="tag ${eEsc(r[9])}">${eEsc(r[9]||'－')}</span><div class="hint">${eEsc(r[2])}　${eEsc(r[3]||'業者？')}　${eEsc(r[6]||'?')}食　${eEsc(r[7])}</div>${eEsc(r[8])}</div>`).join('')+(L.length>300?'<div class="hint">ここには新しい300件まで出しています。しぼり込むか、コピーで全部を出してください。</div>':'');
     else h+=L.map(r=>`<div class="row" onclick="eOpen('${eEsc(r[12])}')"><div><b>${eEsc(r[1])}</b><small style="display:block;color:var(--sub)">${eEsc(r[3]||'業者？')}　${eEsc(r[4]||'?')}食　${eEsc(r[5])}　最後 ${eEsc(r[6])}（${r[7]}回）${d.all?'　'+eEsc(r[8]):''}</small><small style="display:block;color:var(--sub)">${eEsc(String(r[9]).slice(0,60))}</small></div><div><span class="tag ${eEsc(r[0])}">${eEsc(r[0])}</span></div></div>`).join('');
   }
   b.innerHTML=h+'</div></section>';
