@@ -618,6 +618,78 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
   #annai .num{font-size:26px;font-weight:bold}
   #annai .photos img{width:70px;height:70px;object-fit:cover;border-radius:6px;margin:4px 4px 0 0}
   #annai .muted{color:var(--sub);font-size:13px}
+  /* ミッションを作る・年間の予定（2026-12-04） */
+  #annai .mk{padding-bottom:90px}
+  #annai .mk section>h2{display:flex;align-items:center;gap:8px}
+  #annai .mk section>h2 i{font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+  #annai h2 small{margin-left:auto;font-weight:normal;color:var(--sub);font-size:12.5px;text-align:right}
+  #annai h2.mkh{display:flex;align-items:center;gap:8px}#annai h2 small.hot{color:var(--warn);font-weight:bold}
+  #annai .hint{color:var(--sub);font-size:13px;margin:4px 0 8px}
+  #annai .lab{display:block;font-size:13.5px;color:var(--sub);margin:14px 0 6px;font-weight:bold}#annai .lab:first-child{margin-top:0}
+  #annai .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+  #annai .cardb{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;min-height:62px;line-height:1.35;color:var(--ink);font-size:15px}
+  #annai .cardb b{display:block;font-size:16px}#annai .cardb span{display:block;font-size:12.5px;color:var(--sub);margin-top:3px}
+  #annai .cardb.on{border-color:var(--acc);background:var(--acc2);box-shadow:inset 0 0 0 1px var(--acc)}#annai .cardb.on b::after{content:" ✓";color:var(--acc)}
+  #annai .chips{display:flex;flex-wrap:wrap;gap:7px}
+  #annai .chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 14px;font-size:15px;line-height:1.2;min-height:42px}
+  #annai .chip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:bold}
+  #annai .scroll{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px}
+  #annai .goal{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}#annai .goal.on{border-color:var(--acc);background:#fbfdfc}
+  #annai .goal label{font-weight:bold;display:flex;align-items:center;gap:10px;min-height:34px}
+  #annai .goal input[type=checkbox],#annai .tog input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+  #annai .set{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+  #annai .num{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  #annai .num button{border:0;background:var(--acc2);color:var(--acc);width:44px;height:46px;font-size:22px;font-weight:bold}
+  #annai .num input{border:0;width:84px;height:46px;text-align:center;font-size:20px;font-weight:bold;border-radius:0;padding:0;-moz-appearance:textfield}
+  #annai .num input::-webkit-outer-spin-button,#annai .num input::-webkit-inner-spin-button{-webkit-appearance:none}
+  #annai .unit{font-weight:bold}
+  #annai .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+  #annai .seg button{border:0;border-left:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 12px;font-size:14px;min-height:46px}#annai .seg button:first-child{border-left:0}
+  #annai .seg button.on{background:var(--acc);color:#fff;font-weight:bold}
+  #annai .sum{font-size:13px;color:var(--sub);flex-basis:100%}
+  #annai .res{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;margin:6px 0;background:#fff;flex-wrap:nowrap}
+  #annai .res span{flex:1}
+  #annai .res .dn{flex:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13.5px;white-space:nowrap;min-height:38px}
+  #annai .res .dn.on{background:#e3f4e5;border-color:#2e7d32;color:#2e7d32;font-weight:bold}
+  #annai .res .x{flex:none;border:0;background:none;color:var(--sub);font-size:20px;width:38px;height:38px;padding:0}
+  #annai .row2{display:flex;gap:8px}#annai .row2 input{flex:1}
+  #annai .row2 button{flex:none;border:1.5px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:0 16px;font-weight:bold;font-size:15px}
+  #annai .tog{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}
+  #annai .lock{opacity:.45;pointer-events:none}
+  #annai .cnt{font-size:14px;margin:10px 0 0}
+  #annai .pv{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fafbf9}
+  #annai .pv h3{margin:2px 0 4px;font-size:17px}#annai .path{font-size:12.5px;color:var(--sub)}
+  #annai .pv ul,#annai .sched{margin:8px 0 0;padding:0;list-style:none}#annai .pv li,#annai .sched li{padding:7px 0;border-top:1px dashed var(--line);font-size:14.5px}#annai .pv li b{color:var(--acc)}
+  #annai .mkov{background:#fff8e1;border:1px solid #ecd9a0;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}#annai .mkov div{padding:3px 0}#annai .mkov small{color:var(--sub)}
+  #annai .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  #annai .dot.sh,#annai .yb2.sh{background:#1f6b4f}#annai .dot.kz,#annai .yb2.kz{background:#2f6fb2}#annai .dot.off,#annai .yb2.off{background:#a9b1ac}
+  #annai .warn{border-color:var(--warn)!important;color:var(--warn)!important}
+  #annai .mkfoot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:8px;align-items:center;justify-content:center}
+  #annai .mkfoot .st{flex:1;max-width:460px;font-size:13px;color:var(--sub);line-height:1.35}
+  #annai .mkfoot button{border:0;background:var(--acc);color:#fff;font-weight:bold;font-size:17px;padding:14px 20px;border-radius:12px;white-space:nowrap}#annai .mkfoot button:disabled{background:#b8c2bc}
+  #annai .mkbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}
+  #annai .mkbar button{font-size:14.5px;padding:11px 6px;border-radius:10px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-weight:bold}
+  #annai .mkbar button.main{background:var(--acc);color:#fff}
+  #annai .mkst{font-size:12.5px;color:var(--sub);margin:-4px 0 8px}
+  #annai .mkg{padding:8px 0;border-top:1px solid var(--line)}#annai .mkg:first-child{border-top:0;padding-top:0}
+  #annai .mkgt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#annai .mkgt small{color:var(--sub);font-size:12px;margin-left:6px}#annai .mkgt b{font-size:18px;white-space:nowrap}
+  #annai .mkp{display:grid;grid-template-columns:84px 1fr auto;gap:8px;align-items:center;font-size:13.5px}#annai .mkp b{white-space:nowrap;font-size:13.5px}
+  #annai .mkmsg{background:#8fb5dd;border-radius:10px;padding:8px;margin:8px 0;white-space:pre-wrap;font-size:14px}#annai .mkmsg small{display:block;font-size:12px;color:#22384f;margin-bottom:4px}
+  #annai .mkmsg{color:var(--ink)}#annai .mkmsg::first-line{font-weight:bold}
+  #annai .yl{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--sub);margin-bottom:8px}
+  #annai .yl .tl{display:inline-block;width:2px;height:12px;background:var(--warn);margin-right:6px;vertical-align:middle}
+  #annai .yb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 9px;font-size:13px;color:var(--ink)}
+  #annai .ym,#annai .yo{display:grid;grid-template-columns:repeat(12,1fr)}
+  #annai .ym button{border:0;border-left:1px solid var(--line);background:var(--acc2);color:var(--acc);font-weight:bold;font-size:12px;padding:8px 0;letter-spacing:-.5px;white-space:nowrap;overflow:hidden}
+  #annai .yo div{text-align:center;font-size:12.5px;font-weight:bold;height:22px;line-height:22px;border-left:1px solid var(--line);color:var(--sub)}
+  #annai .yo .h2{background:#fff3c4;color:#8a6200}#annai .yo .h3{background:#ffd8b0;color:#a4420a}
+  #annai .yg{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  #annai .yg>i{position:absolute;top:0;bottom:0;border-left:1px solid #eceeeb}
+  #annai .yg .tl{position:absolute;top:0;bottom:0;width:2px;background:var(--warn);z-index:2}
+  #annai .yb2{position:absolute;height:28px;border:0;border-radius:7px;color:#fff;font-size:11.5px;font-weight:bold;padding:0 5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
+  #annai .yb2.open{border-top-right-radius:0;border-bottom-right-radius:0;background-image:linear-gradient(90deg,transparent 85%,rgba(255,255,255,.45))}
+  #annai .yb2.sel{outline:3px solid #f2b705;outline-offset:1px}
+  #annai .ovt{color:#a4420a}
 </style>
 <main id="annai" hidden></main>
 <script>
@@ -636,7 +708,7 @@ async function aStart(){
   m.innerHTML='<section><div class="body muted">読み込み中…</div></section>';
   try{
     const r=await eRun('annaiInit',code);
-    A.me=r.me;A.plans=r.plans;A.courses=r.courses;
+    A.me=r.me;A.plans=r.plans;A.courses=r.courses;A.sales=r.sales||[];A.areas=r.areas||[];
     let saved='';try{saved=localStorage.getItem('annai_plan')||'';}catch(e){}
     A.plan=A.plans.some(p=>p.name===saved)?saved:r.current;
     if(A.me.all)A.tab='prog';
@@ -646,6 +718,17 @@ async function aStart(){
 function aPlanObj(){return A.plans.find(p=>p.name===A.plan)||{results:[],done:[]};}
 function aSetPlan(v){A.plan=v;A.list=null;try{localStorage.setItem('annai_plan',v)}catch(e){};aHome();}
 function aHome(){
+  if(A.view==='year'&&A.me&&A.me.all){mYear();return;}
+  aHome0();
+  if(!A.me||!A.me.all){aGoalBox();return;}
+  const p=aPlanObj(),bar=document.createElement('div');
+  const dt=p.cfg&&p.cfg.start?mJa(p.cfg.start)+'〜'+(p.cfg.deadline?mJa(p.cfg.deadline):'期限なし'):'';
+  bar.innerHTML=`<div class="mkbar"><button class="main" onclick="mNew()">＋ ミッションを作る</button><button onclick="mYear()">📅 年間の予定</button>${p.name?`<button onclick="mEdit()">✏️ 直す</button><button onclick="mStop()">${p.on?'⏸ 止める':'▶ また始める'}</button>`:''}</div>${p.name?`<div class="mkst">${p.on?(p.cfg&&p.cfg.start>mYmd(new Date())?'まだ始まっていない（営業の画面には出ていません）':'動いている'):'止めている（営業の画面には出ていません）'}${dt?'　｜　'+dt:''}</div>`:''}`;
+  const pl=aEl().querySelector('.plan');if(pl)pl.after(bar);else aEl().prepend(bar);
+  aGoalBox();
+}
+function aGoalBox(){const pl=aEl().querySelector('.mkst')||aEl().querySelector('.plan');if(!pl)return;const g=document.createElement('div');g.id='aGoal';const t=aEl().querySelector('.tabs2');if(t)t.before(g);else pl.after(g);aGoal();}
+function aHome0(){
   A.cust=null;window.scrollTo(0,0);
   if(!A.plans.length){aEl().innerHTML='<section><div class="body">今月のミッションはありません。</div></section>';return;}
   const tabs=[['course','コース'],['near','📍近く'],['find','名前で探す'],['mine','記録']];
@@ -688,7 +771,7 @@ async function aOpen(id){
     ${pr}
     <section><h2>${eEsc(A.plan)}の記録</h2><div class="body">
      <label class="l">結果</label><div class="res">${p.results.map(x=>`<button onclick="aRes(this)" data-v="${eEsc(x)}">${eEsc(x)}</button>`).join('')}</div>
-     <label class="l">お客様の反応</label><textarea id="aMemo"></textarea>${micBtn('aMemo')}
+     ${p.cfg&&p.cfg.askMeals?'<label class="l">増えた食数（1日あたり。増えたときだけ入れる）</label><input type="number" inputmode="numeric" min="0" id="aPlus" placeholder="例：5">':''}<label class="l">お客様の反応</label><textarea id="aMemo"></textarea>${micBtn('aMemo')}
      ${inp?`<div id="aStartBox"><label class="l">新しい単価にする日（「${eEsc(p.priceAt)}」のときに入れる）</label><input type="date" id="aStart" onchange="aIncAll()"></div>`:''}
      <div class="two"><div><label class="l">訪問日</label><input type="date" id="aDate" value="${aToday()}"></div><div><label class="l">次に行く日</label><input type="date" id="aNext"></div></div>
      <label class="l">写真（あれば）</label><input type="file" accept="image/*" capture="environment" id="aPh" onchange="aPhotos(this.files)"><div class="photos" id="aPhs"></div>
@@ -716,7 +799,7 @@ function aSend(){
     if(!prices.length){b.disabled=false;b.textContent='記録する';return alert('決まった本体価格を入れてください');}
     if(!start){b.disabled=false;b.textContent='記録する';return alert('新しい単価にする日を入れてください');}
   }
-  const rec={prices:prices,start:start,plan:A.plan,id:A.cust.id,result:A.result,memo:document.getElementById('aMemo').value.trim(),date:document.getElementById('aDate').value,next:document.getElementById('aNext').value,photos:A.photos.map(d=>({type:'image/jpeg',data:d.split(',')[1]}))};
+  const rec={prices:prices,start:start,plan:A.plan,id:A.cust.id,result:A.result,memo:document.getElementById('aMemo').value.trim(),date:document.getElementById('aDate').value,next:document.getElementById('aNext').value,plus:(document.getElementById('aPlus')||{}).value||'',photos:A.photos.map(d=>({type:'image/jpeg',data:d.split(',')[1]}))};
   const go=async()=>{try{const r=await eRun('annaiSave',eCode(),rec);alert(r.name+' を記録しました');A.list=null;aHome();}catch(e){b.disabled=false;b.textContent='記録する';alert(e.message||e);}};
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{rec.lat=p.coords.latitude.toFixed(6);rec.lng=p.coords.longitude.toFixed(6);go();},()=>go(),{timeout:6000,maximumAge:120000});
   else go();
@@ -728,6 +811,227 @@ async function aMine(){
   }catch(e){aBox(e.message||e);}
 }
 async function aApply(){if(!confirm('開始日が来た値上げを、今の単価の表に反映しますか？'))return;try{const r=await eRun('annaiApply',eCode());alert('反映しました：'+r.applied+'件（開始日がまだ先のもの '+r.wait+'件）');aProg();}catch(e){alert(e.message||e);}}
+// ===== ミッションを管理者が作る（2026-12-04 勝江さん）：大きい分け方 → くわしい分け方 → 関係ある目標だけ =====
+const M_LAB={visits:['訪問した件数','件'],cards:['名刺の枚数','枚'],ab:['見込み客（ランクA・B）','件'],trial:['試食を出した件数','件'],apply:['契約（新規申請）の件数','件'],meals:['契約の食数（1日あたり）','食'],done:['回り終えた得意先','件'],seen:['訪問した得意先','件'],res:['の件数','件'],plus:['増えた食数（1日あたり）','食']};
+const M_TREE=[
+ {id:'shinki',type:'shinki',name:'新規を取る',desc:'新しいお客さんを増やす',kids:[
+  {id:'houmon',name:'訪問を増やす',desc:'飛び込み・名刺集め',title:'新規の訪問',goals:[['visits',20,1,'each'],['cards',15,1,'each'],['ab',3,0,'each']]},
+  {id:'mikomi',name:'見込み客を作る',desc:'ランクA・Bを増やす',title:'見込み客づくり',goals:[['ab',5,1,'each'],['trial',3,1,'each'],['visits',20,0,'each']]},
+  {id:'keiyaku',name:'契約を取る',desc:'件数と食数の目標',title:'新規の契約',goals:[['apply',3,1,'each'],['meals',60,1,'sum'],['ab',5,0,'each']]},
+  {id:'kirikae',name:'他社からの切りかえ',desc:'ライバルのお客さんをねらう',title:'他社からの切りかえ',extra:'rival',goals:[['visits',10,1,'each'],['apply',2,1,'each'],['meals',40,1,'sum']]}
+ ]},
+ {id:'kizon',type:'kizon',name:'今の得意先を回る',desc:'案内・値上げ・食数アップ',kids:[
+  {id:'annai',name:'案内を配る',desc:'お知らせの紙を渡す',title:'案内',extra:'annai',goals:[['done',0,1,'all']],res:[['案内を渡して説明した',1],['案内だけ置いてきた',1],['不在',0],['もう一度行く',0]]},
+  {id:'neage',name:'値上げのお願い',desc:'新しい単価を決めてくる',title:'値上げのお願い',price:'了承',goals:[['done',0,1,'all'],['res',10,0,'each','了承']],res:[['了承',1],['保留',0],['断られた',1],['不在',0],['もう一度行く',0]]},
+  {id:'zou',name:'食数を増やす',desc:'今のお客さんに追加の提案',title:'食数アップの提案',goals:[['seen',30,1,'each'],['plus',50,1,'sum']],res:[['増やしてもらえた',1],['検討中',0],['今のままでよい',1],['不在',0],['もう一度行く',0]]},
+  {id:'shiji',name:'指示・お願いを伝える',desc:'社長・部長からの連絡',title:'指示の連絡',goals:[['done',0,1,'all']],res:[['済んだ',1],['まだ',0],['不在',0],['もう一度行く',0]]}
+ ]},
+ {id:'hoka',name:'そのほか',desc:'自分で自由に決める',kids:[
+  {id:'hokaS',type:'shinki',name:'新規営業の数字で数える',desc:'訪問・名刺・契約などから選ぶ',title:'',goals:[['visits',10,1,'each'],['cards',10,0,'each'],['ab',3,0,'each'],['trial',3,0,'each'],['apply',2,0,'each'],['meals',40,0,'sum']]},
+  {id:'hokaK',type:'kizon',name:'得意先を回って記録する',desc:'結果のボタンを自分で決める',title:'',goals:[['done',0,1,'all'],['seen',30,0,'each'],['plus',50,0,'sum']],res:[['済んだ',1],['まだ',0],['不在',0],['もう一度行く',0]]}
+ ]}
+];
+const M_RIV=['ニチリン食堂','まねき食品','ワタミの宅食','谷口給食','浜の家','秀勝'];
+const M_ANN=['消費税1%','年末年始の休み','新しいメニュー'];
+const M_DL=[['m0','始める月の末まで'],['m1','次の月の末まで'],['d','日を決める'],['none','期限なし']];
+const M_REM=[['mon','毎週月曜の朝'],['7','7日前'],['3','3日前'],['1','前の日'],['0','当日の朝']];
+let M=null;
+function mJa(d){const m=String(d).match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?Number(m[2])+'月'+Number(m[3])+'日':'';}
+function mYmd(d){return d.getFullYear()+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+('0'+d.getDate()).slice(-2);}
+function mType(){return M.kid?(M.kid.type||M.big.type):'';}
+function mSales(){return (A.sales||[]).filter(n=>!/テスト/.test(n));}
+function mPeopleN(){return Math.max(M.who.length||mSales().length,1);}
+function mStart(){if(M.sk==='d'&&M.sdate)return M.sdate.replace(/-/g,'/');return mYmd(new Date());}
+function mDeadline(){const p=mStart().split('/').map(Number),t=new Date(p[0],p[1]-1,p[2]);if(M.dl==='m0')return mYmd(new Date(t.getFullYear(),t.getMonth()+1,0));if(M.dl==='m1')return mYmd(new Date(t.getFullYear(),t.getMonth()+2,0));if(M.dl==='d'&&M.date)return M.date.replace(/-/g,'/');return '';}
+function mLeft(d){const t=new Date();t.setHours(0,0,0,0);const p=d.split('/').map(Number);return Math.round((new Date(p[0],p[1]-1,p[2])-t)/864e5);}
+function mGoalLab(g){return g.key==='res'?'「'+g.result+'」'+M_LAB.res[0]:M_LAB[g.key][0];}
+function mSetKid(k){M.kid=k;M.extra=[];M.goals=k.goals.map(g=>({key:g[0],n:g[1],on:!!g[2],mode:g[3],result:g[4]||''}));M.res=(k.res||[]).map(r=>[r[0],r[1]]);M.priceAt=k.price||'';mAutoName();}
+function mAutoName(){if(!M.isNew||M.nameTouched||!M.kid)return;let n=M.kid.title;if(M.kid.extra==='annai'&&M.extra.length)n=M.extra[0]+'の案内';if(M.kid.extra==='rival'&&M.extra.length)n=M.extra.slice(0,2).join('・')+(M.extra.length>2?'ほか':'')+'からの切りかえ';M.name=n;}
+function mBlank(){return {isNew:true,big:null,kid:null,name:'',nameTouched:false,extra:[],goals:[],who:[],whereKind:'all',whereList:[],dl:null,date:'',rem:{days:['mon','3','1'],to:'all',boss:true,over:true},res:[],priceAt:'',memo:'',sk:'today',sdate:''};}
+function mNew(start){M=mBlank();if(start&&start>mYmd(new Date())){M.sk='d';M.sdate=start.replace(/\//g,'-');}mDraw();window.scrollTo(0,0);}
+function mEdit(){
+  const p=aPlanObj();if(!p.name)return;M=mBlank();M.isNew=false;M.name=p.name;M.nameTouched=true;M.memo=p.cfg?p.memo:'';
+  const c=p.cfg||{};let big=M_TREE.find(b=>b.id===c.big),kid=big&&big.kids.find(k=>k.id===c.kid);
+  if(!kid){big=M_TREE[2];kid=big.kids[c.type==='shinki'?0:1];}
+  M.big=big;mSetKid(kid);M.name=p.name;
+  if(c.goals){M.goals.forEach(g=>g.on=false);c.goals.forEach(x=>{let g=M.goals.find(y=>y.key===x.key&&(x.key!=='res'||y.result===x.result));if(!g){g={key:x.key,result:x.result||''};M.goals.push(g);}g.on=true;g.n=x.n;g.mode=x.mode;});}
+  M.who=(c.who||[]).slice();M.extra=(c.rivals||[]).slice();
+  if(mType()==='kizon'){M.res=p.results.map(r=>[r,p.done.indexOf(r)>=0?1:0]);M.priceAt=p.priceAt||'';const w=c.where||{kind:p.target==='対象の得意先'?'sheet':'all',list:[]};M.whereKind=w.kind;M.whereList=(w.list||[]).slice();}
+  if(c.deadline){M.dl='d';M.date=c.deadline.replace(/\//g,'-');}else if(p.cfg)M.dl='none';
+  if(c.rem)M.rem={days:c.rem.days.slice(),to:c.rem.to,boss:!!c.rem.boss,over:!!c.rem.over};
+  if(c.start){M.sk='d';M.sdate=c.start.replace(/\//g,'-');}mDraw();window.scrollTo(0,0);
+}
+function mChips(list,isOn,act){return '<div class="chips">'+list.map(x=>{const v=Array.isArray(x)?x[0]:x,t=Array.isArray(x)?x[1]:x;return `<button class="chip ${isOn(v)?'on':''}" onclick="mAct('${act}','${eEsc(v)}')">${eEsc(t)}</button>`;}).join('')+'</div>';}
+function mTargetN(){const cs=A.courses||[];if(M.whereKind==='all')return cs.reduce((a,c)=>a+c.count,0);if(M.whereKind==='area')return (A.areas||[]).filter(a=>M.whereList.indexOf(a.area)>=0).reduce((a,c)=>a+c.count,0);if(M.whereKind==='course')return cs.filter(c=>M.whereList.indexOf(c.course)>=0).reduce((a,c)=>a+c.count,0);return null;}
+function mDraw(){
+  const ty=mType(),k=M.kid,kz=ty==='kizon';
+  let h=`<div class="mk"><button class="big sub" onclick="mCancel()">← やめて戻る</button>
+  <section><h2><i>1</i>何のミッションですか<small>${M.big?eEsc(M.big.name):''}</small></h2><div class="body"><div class="cards">${M_TREE.map(b=>`<button class="cardb ${M.big===b?'on':''}" onclick="mAct('big','${b.id}')"><b>${b.name}</b><span>${b.desc}</span></button>`).join('')}</div></div></section>`;
+  if(M.big){
+    let ex='';
+    if(k&&k.extra==='rival')ex='<span class="lab">どの会社のお客さんをねらう（いくつでも。選ぶと、その会社を使っている所への訪問だけ数えます）</span>'+mChips(M_RIV,v=>M.extra.indexOf(v)>=0,'riv');
+    if(k&&k.extra==='annai'&&M.isNew)ex='<span class="lab">何の案内（選ぶと名前に入ります）</span>'+mChips(M_ANN,v=>M.extra[0]===v,'ann');
+    h+=`<section><h2><i>2</i>くわしく選ぶ<small>${k?eEsc(k.name):''}</small></h2><div class="body"><div class="cards">${M.big.kids.map(x=>`<button class="cardb ${k===x?'on':''}" onclick="mAct('kid','${x.id}')"><b>${x.name}</b><span>${x.desc}</span></button>`).join('')}</div>${ex}
+    ${k?`<span class="lab">ミッションの名前${M.isNew?'':'（名前は変えられません）'}</span><input type="text" id="mName" maxlength="40" value="${eEsc(M.name)}" ${M.isNew?'':'disabled'} oninput="M.name=this.value;M.nameTouched=true;mStat()">`:''}</div></section>`;
+  }
+  if(k){
+    h+=`<section><h2><i>3</i>目標（件数・食数）<small>${M.goals.filter(g=>g.on).length}つ</small></h2><div class="body"><p class="hint">このミッションに関係ある目標だけ出しています。使うものにチェックを入れて、数字を入れてください。${kz?'':'数字は「新規営業」の記録から自動で数えます。'}</p>${M.goals.map((g,i)=>{
+      const u=M_LAB[g.key][1],np=mPeopleN();
+      let set='';
+      if(g.on){
+        const seg=(g.key==='done'||g.key==='seen')?[['all','対象を全部'],['each','一人あたり'],['sum','全員の合計']]:[['each','一人あたり'],['sum','全員の合計']];
+        set=`<div class="set"><div class="seg">${seg.map(s=>`<button class="${g.mode===s[0]?'on':''}" onclick="mAct('gmode','${i}:${s[0]}')">${s[1]}</button>`).join('')}</div>${g.mode==='all'?`<div class="sum">対象の得意先を全部回るのが目標です${mTargetN()!=null?'（今の対象 '+mTargetN()+'件）':''}</div>`:`<div class="num"><button onclick="mAct('gstep','${i}:-1')" aria-label="減らす">−</button><input type="number" inputmode="numeric" min="0" value="${g.n}" onchange="mAct('gnum','${i}:'+this.value)"><button onclick="mAct('gstep','${i}:1')" aria-label="増やす">＋</button></div><span class="unit">${u}</span><div class="sum">${g.mode==='each'?`${np}人で合わせて ${g.n*np}${u}`:`一人あたり 約${Math.ceil(g.n/np)}${u}`}</div>`}</div>`;
+      }
+      return `<div class="goal ${g.on?'on':''}"><label><input type="checkbox" ${g.on?'checked':''} onchange="mAct('gon','${i}')">${eEsc(mGoalLab(g))}</label>${set}</div>`;}).join('')}</div></section>`;
+    h+=`<section><h2><i>4</i>だれが${kz?'・どこを':''}<small>${M.who.length?eEsc(M.who.join('・')):'全員'}</small></h2><div class="body"><span class="lab">だれがやる</span>${mChips(['全員'].concat(mSales()),v=>v==='全員'?!M.who.length:M.who.indexOf(v)>=0,'who')}`;
+    if(kz){
+      const ws=[['all','全部の得意先']];if((A.areas||[]).length)ws.push(['area','営業所で選ぶ']);ws.push(['course','コースで選ぶ'],['sheet','表で決める']);
+      h+=`<span class="lab">どの得意先を回る</span>${mChips(ws,v=>M.whereKind===v,'wk')}`;
+      if(M.whereKind==='area')h+=`<span class="lab">営業所（いくつでも）</span>`+mChips(A.areas.map(a=>[a.area,a.area+'（'+a.count+'件）']),v=>M.whereList.indexOf(v)>=0,'wl')+'<p class="hint">営業所は、コースごとに特別食の得意先の表から決めています。営業所が分からないコースは入りません（コースで選べます）。</p>';
+      if(M.whereKind==='course')h+=`<span class="lab">コース（いくつでも）</span><div class="scroll">`+mChips(A.courses.map(c=>[c.course,c.course+'（'+c.count+'件）']),v=>M.whereList.indexOf(v)>=0,'wl')+'</div>';
+      if(M.whereKind==='sheet')h+='<p class="hint">スプレッドシートの「対象の得意先」の表に、このミッションの名前で入れた得意先だけが対象になります（値上げで新しい単価も一緒に入れるときに使います）。</p>';
+      if(mTargetN()!=null)h+=`<p class="cnt">対象 <b>${mTargetN()}</b> 件</p>`;
+    }
+    h+='</div></section>';
+    const d=mDeadline(),hasD=!!d;
+    const ov=mOverlaps(mStart(),d||'9999/12/31',M.isNew?'':M.name);
+    h+=`<section><h2><i>5</i>いつから・いつまで・注意の知らせ<small>${mJa(mStart())}〜${hasD?mJa(d):M.dl==='none'?'':'？'}</small></h2><div class="body"><span class="lab">いつから</span>${mChips([['today','今日から'],['d','日を決める（先の予定）']],v=>M.sk===v,'sk')}${M.sk==='d'?`<input type="date" value="${eEsc(M.sdate)}" style="margin-top:8px" onchange="mAct('sdate',this.value)"><p class="hint">始める日より前は、営業の画面に出ません（管理者の年間の予定には出ます）。</p>`:''}<span class="lab">期限</span>${mChips(M_DL,v=>M.dl===v,'dl')}${M.dl==='d'?`<input type="date" id="mDate" value="${eEsc(M.date)}" style="margin-top:8px" onchange="mAct('date',this.value)">`:''}
+    <div class="${hasD?'':'lock'}"><span class="lab">期限を守れるように、営業にLINEで知らせる日</span>${mChips(M_REM,v=>M.rem.days.indexOf(v)>=0,'rem')}
+    <span class="lab">だれに知らせる</span>${mChips([['all','全員'],['late','遅れている人だけ']],v=>M.rem.to===v,'remto')}
+    <label class="tog"><input type="checkbox" ${M.rem.boss?'checked':''} onchange="M.rem.boss=this.checked">このままでは間に合わない人がいたら、管理者にも知らせる</label>
+    <label class="tog"><input type="checkbox" ${M.rem.over?'checked':''} onchange="M.rem.over=this.checked">期限を過ぎても終わっていなければ、毎朝知らせる（終わるまで。長くても2週間）</label>
+    <p class="hint">知らせは月〜金の朝8時ごろに届きます。土日に当たる分は、前の金曜にまとめて届きます。目標に全部届いたら止まります。</p></div>
+    ${ov.length?`<div class="mkov"><b>この期間に動いているほかのミッション（${ov.length}）</b>${ov.map(o=>`<div><i class="dot ${o.cls}"></i>${eEsc(o.name)}　<small>${mJa(o.s)}〜${o.e?mJa(o.e):'期限なし'}</small></div>`).join('')}<small>営業はこの間、${ov.length+1}つを同時に進めることになります。</small></div>`:`<p class="cnt">この期間に重なるミッションはありません</p>`}</div></section>`;
+    h+=`<section><h2><i>6</i>内容${kz?'（営業が押す結果・説明）':'（説明）'}<small>${kz?'結果 '+M.res.length+'こ':''}</small></h2><div class="body">`;
+    if(kz){
+      h+=`<span class="lab">営業が押す「結果」のボタン</span><p class="hint">「済みにする」を付けた結果が出たら、その得意先は終わりの数に入ります。</p>${M.res.map((r,i)=>`<div class="res"><span>${eEsc(r[0])}</span><button class="dn ${r[1]?'on':''}" onclick="mAct('rdone','${i}')">${r[1]?'✓ 済みにする':'済みにしない'}</button><button class="x" onclick="mAct('rdel','${i}')" aria-label="消す">×</button></div>`).join('')}
+      <div class="row2"><input type="text" id="mResAdd" placeholder="結果を足す（例：資料を送る）" maxlength="20" onkeydown="if(event.key==='Enter')mAct('radd','')"><button onclick="mAct('radd','')">足す</button></div>`;
+      const pr=M.res.map(r=>r[0]);
+      if(k.price||M.priceAt)h+=`<label class="tog"><input type="checkbox" ${M.priceAt&&pr.indexOf(M.priceAt)>=0?'checked':''} onchange="M.priceAt=this.checked?'${eEsc(k.price||M.priceAt)}':''">「${eEsc(k.price||M.priceAt)}」のとき、決まった新しい単価と始める日を営業に入れてもらう</label>`;
+    }
+    h+=`<span class="lab">営業への説明・注意すること</span><textarea id="mMemo" oninput="M.memo=this.value" placeholder="例：案内の紙を渡して、4月からの値段を説明する。担当の人がいなければ事務の人に預ける。">${eEsc(M.memo)}</textarea></div></section>`;
+    const gs=M.goals.filter(g=>g.on&&(g.mode==='all'||g.n>0));
+    h+=`<section><h2><i>7</i>できあがりの確認</h2><div class="body"><div class="pv"><div class="path">${eEsc(M.big.name)} ＞ ${eEsc(k.name)}</div><h3 id="mPvName">${eEsc(M.name||'（名前なし）')}</h3>
+    <div class="path">${mJa(mStart())}から　${hasD?'期限 '+mJa(d)+'まで（あと'+mLeft(d)+'日）':'期限なし'}　｜　${M.who.length?eEsc(M.who.join('・')):'全員'}${kz&&mTargetN()!=null?'　｜　対象 '+mTargetN()+'件':''}${!kz&&M.extra.length?'　｜　ねらい：'+eEsc(M.extra.join('・')):''}</div>
+    <ul>${gs.map(g=>`<li>${eEsc(mGoalLab(g))}：<b>${g.mode==='all'?'対象を全部':g.n+M_LAB[g.key][1]}</b>${g.mode==='all'?'':g.mode==='each'?'（一人あたり）':'（全員の合計）'}</li>`).join('')||'<li>数字の目標なし</li>'}</ul>
+    ${kz?`<div class="path" style="margin-top:8px">結果のボタン：${M.res.map(r=>eEsc(r[0])).join(' ／ ')}</div>`:''}</div>
+    ${hasD?`<span class="lab">知らせる日</span><ul class="sched">${M_REM.filter(r=>M.rem.days.indexOf(r[0])>=0).map(r=>{if(r[0]==='mon')return '<li>毎週月曜の朝</li>';const p=d.split('/').map(Number),x=new Date(p[0],p[1]-1,p[2]-Number(r[0]));return '<li>'+(x.getMonth()+1)+'月'+x.getDate()+'日（'+r[1]+'）</li>';}).join('')||'<li>知らせなし</li>'}${M.rem.over?'<li>'+mJa(d)+'を過ぎても終わっていなければ、終わるまで毎朝</li>':''}</ul><p class="hint">作ったあと、ミッションの画面の「今日の知らせの見本を見る」で、実際の数字が入った文を送らずに確かめられます。</p>`:''}
+    </div></section>`;
+    if(!M.isNew)h+=`<button class="big sub warn" onclick="mDelete()">このミッションを消す（記録が1件もないときだけ）</button>`;
+  }
+  h+=`<div class="mkfoot"><div class="st" id="mSt"></div><button id="mSave" onclick="mSave()">${M.isNew?'この内容で作る':'この内容に直す'}</button></div></div>`;
+  aEl().innerHTML=h;mStat();
+}
+function mCheck(){
+  if(!M.big)return 'まず「1 何のミッションですか」を選んでください';
+  if(!M.kid)return '「2 くわしく選ぶ」を選んでください';
+  if(!String(M.name).trim())return 'ミッションの名前を入れてください';
+  if(M.isNew&&A.plans.some(p=>p.name===String(M.name).trim()))return '同じ名前のミッションがもうあります。名前を変えてください';
+  if(mType()==='kizon'){if((M.whereKind==='area'||M.whereKind==='course')&&!M.whereList.length)return '「4」で'+(M.whereKind==='area'?'営業所':'コース')+'を選んでください';if(!M.res.length)return '結果のボタンを1つ以上入れてください';if(!M.res.some(r=>r[1]))return '「済みにする」結果を1つ以上選んでください';}
+  if(!M.dl||(M.dl==='d'&&!M.date))return '「5 いつまで」を選んでください';
+  if(M.sk==='d'&&!M.sdate)return '始める日を入れてください';
+  if(M.dl!=='none'&&mLeft(mDeadline())<0)return '期限が今日より前になっています';
+  if(M.dl!=='none'&&mDeadline()<mStart())return '期限が、始める日より前になっています';
+  return '';
+}
+function mStat(){const e=mCheck(),s=document.getElementById('mSt'),b=document.getElementById('mSave');if(s)s.textContent=e||'そろいました。「7 できあがりの確認」で確かめてください';if(b)b.disabled=!!e;const n=document.getElementById('mPvName');if(n)n.textContent=M.name||'（名前なし）';}
+function mTog(a,v){const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);}
+function mAct(a,v){
+  if(a==='big'){const b=M_TREE.find(x=>x.id===v);if(M.big!==b){M.big=b;M.kid=null;if(M.isNew&&!M.nameTouched)M.name='';}}
+  else if(a==='kid'){const k=M.big.kids.find(x=>x.id===v);if(M.kid!==k){const keep=M.isNew?null:M.name;mSetKid(k);if(keep)M.name=keep;if(mType()!=='kizon'){M.whereKind='all';M.whereList=[];}}}
+  else if(a==='riv'){mTog(M.extra,v);mAutoName();}
+  else if(a==='ann'){M.extra=[v];mAutoName();}
+  else if(a==='gon'){M.goals[v].on=!M.goals[v].on;}
+  else if(a==='gmode'){const p=v.split(':');M.goals[p[0]].mode=p[1];if(p[1]!=='all'&&!M.goals[p[0]].n)M.goals[p[0]].n=10;}
+  else if(a==='gstep'){const p=v.split(':'),g=M.goals[p[0]];g.n=Math.max(0,(Number(g.n)||0)+Number(p[1])*(M_LAB[g.key][1]==='食'?10:1));}
+  else if(a==='gnum'){const p=v.split(':');M.goals[p[0]].n=Math.max(0,Math.floor(Number(p[1])||0));}
+  else if(a==='who'){if(v==='全員')M.who=[];else{mTog(M.who,v);if(M.who.length===mSales().length)M.who=[];}}
+  else if(a==='wk'){if(M.whereKind!==v){M.whereKind=v;M.whereList=[];}}
+  else if(a==='wl'){mTog(M.whereList,v);}
+  else if(a==='dl'){M.dl=v;}
+  else if(a==='sk'){M.sk=v;}
+  else if(a==='sdate'){M.sdate=v;}
+  else if(a==='date'){M.date=v;}
+  else if(a==='rem'){mTog(M.rem.days,v);}
+  else if(a==='remto'){M.rem.to=v;}
+  else if(a==='rdone'){M.res[v][1]=M.res[v][1]?0:1;}
+  else if(a==='rdel'){M.res.splice(v,1);}
+  else if(a==='radd'){const el=document.getElementById('mResAdd'),t=el.value.trim().replace(/・/g,'／');if(!t||M.res.some(r=>r[0]===t))return;M.res.push([t,0]);}
+  const y=window.scrollY;mDraw();window.scrollTo(0,y);
+  if(a==='big'||a==='kid'){const s=document.querySelectorAll('#annai .mk section')[a==='big'?1:2];if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+function mCancel(){M=null;aHome();}
+async function mReload(name){A.me=null;if(name){A.plan=name;try{localStorage.setItem('annai_plan',name)}catch(e){}}M=null;await aStart();}
+async function mSave(){
+  const e=mCheck();if(e)return alert(e);
+  const b=document.getElementById('mSave');b.disabled=true;b.textContent='保存しています…';
+  const ty=mType(),d=mDeadline(),name=String(M.name).trim();
+  const m={isNew:M.isNew,name:name,memo:M.memo.trim(),results:M.res.map(r=>r[0]),done:M.res.filter(r=>r[1]).map(r=>r[0]),priceAt:M.priceAt,
+    cfg:{type:ty,big:M.big.id,kid:M.kid.id,bigName:M.big.name,kidName:M.kid.name,goals:M.goals.filter(g=>g.on).map(g=>({key:g.key,n:g.n,mode:g.mode,result:g.result})),who:M.who,
+      where:{kind:ty==='kizon'?M.whereKind:'all',list:M.whereList},rivals:M.kid.extra==='rival'||!M.isNew?(ty==='shinki'?M.extra:[]):[],start:mStart(),deadline:d,rem:d?M.rem:null}};
+  try{const r=await eRun('msnSave',eCode(),m);alert('「'+r.name+'」を'+(M.isNew?'作りました。営業の「ミッション」に出ます。':'直しました。')+(d&&!r.trigger?'\n（毎朝の知らせの仕掛けが置けませんでした。勝江さんの相棒に伝えてください）':''));await mReload(r.name);}
+  catch(x){b.disabled=false;b.textContent=M.isNew?'この内容で作る':'この内容に直す';alert(x.message||x);}
+}
+async function mStop(){
+  const p=aPlanObj();if(!p.name)return;
+  if(!confirm(p.on?'「'+p.name+'」を止めますか？\n営業の画面から消え、知らせも止まります。記録は残ります。':'「'+p.name+'」をまた始めますか？'))return;
+  try{await eRun('msnEnd',eCode(),p.name,p.on?'off':'on');await mReload(p.name);}catch(e){alert(e.message||e);}
+}
+async function mDelete(){
+  if(!confirm('「'+M.name+'」を消しますか？\n元には戻せません。記録が入っているミッションは消せません（止めることはできます）。'))return;
+  try{await eRun('msnEnd',eCode(),M.name,'delete');alert('消しました');await mReload('');}catch(e){alert(e.message||e);}
+}
+async function mPreview(){
+  const b=document.getElementById('mPv');if(!b)return;b.innerHTML='<p class="muted">作っています…</p>';
+  try{const r=await eRun('msnPreview',eCode(),A.plan);
+    if(r.none){b.innerHTML='<p class="muted">このミッションは期限がないので、知らせはありません。</p>';return;}
+    b.innerHTML='<p class="muted">今日送るとしたら、こうなります（実際には送っていません）。</p>'+r.to.map(x=>`<div class="mkmsg"><small>${eEsc(x.name)}さんへ</small>${eEsc(x.text)}</div>`).join('')+(r.boss?`<div class="mkmsg"><small>管理者へ</small>${eEsc(r.boss)}</div>`:'<p class="muted">管理者への知らせ：遅れている人がいないので、ありません。</p>');
+  }catch(e){b.innerHTML='<p class="muted">'+eEsc(e.message||e)+'</p>';}
+}
+async function aGoal(){
+  const p=aPlanObj(),b=document.getElementById('aGoal');if(!b||!p.cfg)return;
+  if(!(p.cfg.goals||[]).length&&!p.cfg.deadline)return;
+  b.innerHTML='<section><div class="body muted">目標を読み込み中…</div></section>';
+  try{
+    const d=await eRun('msnProg',eCode(),p.name);const box=document.getElementById('aGoal');if(A.plan!==p.name||!box)return;
+    const dl=d.deadline?`期限 ${mJa(d.deadline)}（${d.left>0?'あと'+d.left+'日':d.left===0?'今日まで':(-d.left)+'日 過ぎています'}）`:'期限なし';
+    let h=(p.memo?`<section><h2 class="mkh">このミッションの説明</h2><div class="body" style="white-space:pre-wrap">${eEsc(p.memo)}</div></section>`:'')+`<section><h2 class="mkh">目標と進み具合<small class="${d.deadline&&d.left<=3?'hot':''}">${dl}</small></h2><div class="body">`;
+    h+=d.goals.map(g=>{
+      const pc=g.target?Math.min(100,Math.round(g.total*100/g.target)):0;let rows='';
+      if(g.each!=null)rows=Object.keys(g.by).map(n=>{const v=g.by[n],q=g.each?Math.min(100,Math.round(v*100/g.each)):0;return `<div class="mkp"><span>${eEsc(d.only?'自分':n)}</span><div class="bar"><i style="width:${q}%"></i></div><b>${v} / ${g.each}${g.unit}</b></div>`;}).join('');
+      else if(!d.only)rows=Object.keys(g.by).filter(n=>g.by[n]).map(n=>`<div class="mkp"><span>${eEsc(n)}</span><div></div><b>${g.by[n]}${g.unit}</b></div>`).join('');
+      return `<div class="mkg"><div class="mkgt"><span>${eEsc(g.label)}<small>全員の合計</small></span><b>${g.total} / ${g.target}${g.unit}</b></div><div class="bar"><i style="width:${pc}%"></i></div>${rows}</div>`;}).join('')||'<span class="muted">数字の目標はありません</span>';
+    if(A.me.all&&d.deadline)h+='<button class="big sub" onclick="mPreview()">今日の知らせの見本を見る（送りません）</button><div id="mPv"></div>';
+    box.innerHTML=h+'</div></section>';
+  }catch(e){b.innerHTML='<section><div class="body muted">'+eEsc(e.message||e)+'</div></section>';}
+}
+
+// ----- 年間の予定（2026-12-04 勝江さん）：ミッションを1年の帯で並べ、重なる月を色と数で見せる -----
+function mCls(p){return !p.on?'off':(p.cfg&&p.cfg.type==='shinki')?'sh':'kz';}
+function mOverlaps(s,e,self){return A.plans.filter(p=>p.on&&p.cfg&&p.cfg.start&&p.name!==self).map(p=>({name:p.name,s:p.cfg.start,e:p.cfg.deadline||'',cls:mCls(p)})).filter(o=>o.s<=e&&(o.e||'9999/12/31')>=s);}
+function mDoy(d,y){const p=d.split('/').map(Number);const t=new Date(p[0],p[1]-1,p[2]),a=new Date(y,0,1),b=new Date(y+1,0,1);return Math.min(Math.max((t-a)/(b-a),0),1)*100;}
+function mYear(){
+  A.view='year';const y=A.year||new Date().getFullYear();A.year=y;const ys=y+'/01/01',ye=y+'/12/31',today=mYmd(new Date());
+  const it=A.plans.filter(p=>p.cfg&&p.cfg.start).map(p=>({p:p,s:p.cfg.start,e:p.cfg.deadline||''})).filter(x=>x.s<=ye&&(!x.e||x.e>=ys)).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+  const lanes=[];it.forEach(x=>{let i=lanes.findIndex(l=>l<x.s);if(i<0){i=lanes.length;lanes.push('');}lanes[i]=x.e||'9999/12/31';x.lane=i;});
+  const cnt=[];for(let m=0;m<12;m++){const ms=y+'/'+('0'+(m+1)).slice(-2)+'/01',me=mYmd(new Date(y,m+1,0));cnt.push(it.filter(x=>x.p.on&&x.s<=me&&(x.e||'9999/12/31')>=ms).map(x=>x.p.name));}
+  const nodate=A.plans.filter(p=>!(p.cfg&&p.cfg.start));
+  const ty=today.slice(0,4)==String(y)?mDoy(today,y):-1;
+  let h=`<div class="mk"><button class="big sub" onclick="A.view='';aHome()">← ミッションの画面に戻る</button>
+  <section><h2 class="mkh">年間の予定<small><button class="yb" onclick="A.year--;mYear()" aria-label="前の年">◀</button> ${y}年 <button class="yb" onclick="A.year++;mYear()" aria-label="次の年">▶</button></small></h2><div class="body">
+  <div class="yl"><span><i class="dot sh"></i>新規を取る</span><span><i class="dot kz"></i>今の得意先を回る</span><span><i class="dot off"></i>止めている</span><span><i class="tl"></i>今日</span></div>
+  <div class="yc"><div class="ym">${[...Array(12)].map((_,m)=>`<button onclick="mNew('${y}/${('0'+(m+1)).slice(-2)}/01')" title="${m+1}月から始めるミッションを作る">${m+1}月</button>`).join('')}</div>
+  <div class="yo">${cnt.map(c=>`<div class="${c.length>=3?'h3':c.length===2?'h2':''}">${c.length?c.length:''}</div>`).join('')}</div>
+  <div class="yg" style="height:${Math.max(lanes.length,1)*34+6}px">${[...Array(12)].map((_,m)=>`<i style="left:${m*100/12}%"></i>`).join('')}${ty>=0?`<b class="tl" style="left:${ty}%"></b>`:''}
+  ${it.map(x=>{const l=mDoy(x.s,y),r=x.e?mDoy(x.e,y)+100/365:100;return `<button class="yb2 ${mCls(x.p)} ${x.e?'':'open'} ${x.p.name===A.plan?'sel':''}" style="left:${l}%;width:${Math.max(r-l,2.2)}%;top:${x.lane*34+4}px" onclick="mPick('${eEsc(x.p.name)}')">${eEsc(x.p.name)}</button>`;}).join('')}</div></div>
+  <p class="hint">上の数字はその月に同時に動いているミッションの数です（2つで黄色、3つ以上でオレンジ）。月の名前を押すと、その月から始めるミッションを作れます。帯を押すと、そのミッションを開きます。</p></div></section>
+  <section><h2 class="mkh">一覧（始める順）</h2>${it.length?it.map(x=>{const ov=mOverlaps(x.s,x.e||'9999/12/31',x.p.name);return `<div class="row" onclick="mPick('${eEsc(x.p.name)}')"><div><i class="dot ${mCls(x.p)}"></i><b>${eEsc(x.p.name)}</b>${x.p.on?'':'（止めている）'}<small>${mJa(x.s)}〜${x.e?mJa(x.e):'期限なし'}${x.s>today?'　まだ始まっていない':''}${ov.length?'<br><span class="ovt">重なり：'+ov.map(o=>eEsc(o.name)).join('・')+'</span>':''}</small></div></div>`;}).join(''):'<div class="body muted">この年のミッションはまだありません。月の名前を押すと作れます。</div>'}</section>
+  ${nodate.length?`<section><h2 class="mkh">日付が入っていないミッション</h2><div class="body muted">表で手で作ったものです。「直す」で始める日と期限を入れると、年間の予定に出ます。</div>${nodate.map(p=>`<div class="row" onclick="mPick('${eEsc(p.name)}')"><div><i class="dot ${mCls(p)}"></i><b>${eEsc(p.name)}</b>${p.on?'':'（止めている）'}</div></div>`).join('')}</section>`:''}
+  <button class="big" onclick="mNew()">＋ ミッションを作る</button></div>`;
+  aEl().innerHTML=h;window.scrollTo(0,0);
+}
+function mPick(n){A.view='';aSetPlan(n);}
+
 async function aProg(){
   aBox();
   try{const r=await eRun('annaiProg',eCode(),A.plan);const pct=r.total?Math.round(r.done*100/r.total):0;
