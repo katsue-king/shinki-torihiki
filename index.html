@@ -558,7 +558,7 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
 </style>
 <main id="eigyo" hidden></main>
 
-<!-- ===================== 案内・値上げ（取り組みごとの訪問と進み具合）2026-12-04 追加 ===================== -->
+<!-- ===================== ミッション（案内・値上げ・指示。取り組みごとの訪問と進み具合）2026-12-04 追加 ===================== -->
 <style>
   #annai{max-width:640px;margin:0 auto;padding:12px 12px 120px}
   #annai section{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}
@@ -599,6 +599,9 @@ const A={me:null,plans:[],plan:'',courses:[],tab:'course',course:'',list:null,cu
 function aEl(){return document.getElementById('annai');}
 function aBox(m){const b=document.getElementById('aBox');if(b)b.innerHTML='<section><div class="body muted">'+eEsc(m||'読み込み中…')+'</div></section>';}
 function aYen(v){return (v===''||v==null||isNaN(Number(v)))?eEsc(v):Number(v).toLocaleString()+'円';}
+function aRate(zei,d){if(Number(zei)===10)return 0.10;d=String(d||aToday());return (d>='2027-04-01'&&d<='2029-03-31')?0.01:0.08;}
+function aInc(b,zei,d){return Math.floor(Number(b)*(1+aRate(zei,d))+1e-9);}
+function aPct(zei,d){return Math.round(aRate(zei,d)*100)+'%';}
 function aToday(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10);}
 async function aStart(){
   const code=eCode(); const m=aEl();
@@ -618,10 +621,10 @@ function aPlanObj(){return A.plans.find(p=>p.name===A.plan)||{results:[],done:[]
 function aSetPlan(v){A.plan=v;A.list=null;try{localStorage.setItem('annai_plan',v)}catch(e){};aHome();}
 function aHome(){
   A.cust=null;window.scrollTo(0,0);
-  if(!A.plans.length){aEl().innerHTML='<section><div class="body">今、進めている取り組みはありません。</div></section>';return;}
+  if(!A.plans.length){aEl().innerHTML='<section><div class="body">今月のミッションはありません。</div></section>';return;}
   const tabs=[['course','コース'],['near','📍近く'],['find','名前で探す'],['mine','記録']];
   if(A.me.all)tabs.unshift(['prog','進み具合']);
-  let h=`<div class="plan"><span>取り組み</span><select onchange="aSetPlan(this.value)">${A.plans.map(p=>`<option ${p.name===A.plan?'selected':''}>${eEsc(p.name)}</option>`).join('')}</select></div>`;
+  let h=`<div class="plan"><span>今月のミッション</span><select onchange="aSetPlan(this.value)">${A.plans.map(p=>`<option ${p.name===A.plan?'selected':''}>${eEsc(p.name)}</option>`).join('')}</select></div>`;
   h+=`<div class="tabs2">${tabs.map(t=>`<button class="${A.tab===t[0]?'on':''}" onclick="A.tab='${t[0]}';A.list=null;aHome()">${t[1]}</button>`).join('')}</div>`;
   if(A.tab==='course'){
     h+=`<select id="aCrs" onchange="aCourse(this.value)"><option value="">コースを選ぶ</option>${A.courses.map(c=>`<option ${c.course===A.course?'selected':''} value="${eEsc(c.course)}">${eEsc(c.course)}（${c.count}件）</option>`).join('')}</select><div id="aBox"></div>`;
@@ -653,22 +656,23 @@ async function aOpen(id){
   try{
     const r=await eRun('annaiCust',eCode(),A.plan,id);A.cust=r.cust;const c=r.cust;const p=aPlanObj();
     let pr='';const inp=!!p.priceAt;A.prices=r.prices;
-    if(r.prices.length)pr=`<section><h2>単価（今の契約）</h2><div class="body"><table class="pr"><tr><th>メニュー</th><th>税</th><th>今</th><th>${inp?'決まった単価':'新しい単価'}</th><th>差</th></tr>${r.prices.map((x,i)=>{const d=(!isNaN(Number(x.now))&&x.next!==''&&!isNaN(Number(x.next)))?Number(x.next)-Number(x.now):null;return `<tr><td>${eEsc(x.menu)}${x.agreed?'<br><span class="muted">'+eEsc(x.agreed)+'</span>':''}</td><td>${eEsc(x.tax)}</td><td>${aYen(x.now)}${x.tax==='外税'&&x.inc?'<br><span class="muted">込'+aYen(x.inc)+'</span>':''}${x.tax==='内税'&&x.base?'<br><span class="muted">本体'+aYen(x.base)+'</span>':''}</td><td>${inp?`<input type="number" inputmode="numeric" class="aNx" data-i="${i}" value="${eEsc(x.next)}" placeholder="${eEsc(x.now)}" style="width:80px;padding:6px" oninput="aDiff(this)">`:'<b>'+aYen(x.next)+'</b>'}</td><td class="aDf" data-i="${i}">${d==null?'':(d>0?'+':'')+d+'円'}</td></tr>`;}).join('')}</table>${inp?'<p class="muted">内税の得意先は税込の単価、外税の得意先は本体の単価で入れます。変わらないメニューは空のままでかまいません。</p>':''}${r.prices.some(x=>x.memo)?'<p class="muted">'+eEsc(r.prices.map(x=>x.memo).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join('／'))+'</p>':''}</div></section>`;
+    if(r.prices.length)pr=`<section><h2>単価（今の契約・本体価格で表示）</h2><div class="body"><table class="pr"><tr><th>メニュー</th><th>今の本体</th><th>${inp?'決まった本体':'新しい本体'}</th><th>差</th><th>込みだと</th></tr>${r.prices.map((x,i)=>{const d=(x.base!=null&&x.next!==''&&!isNaN(Number(x.next)))?Number(x.next)-Number(x.base):null;return `<tr><td>${eEsc(x.menu)}<br><span class="muted">${eEsc(x.tax)}・${x.zei==10?'10%の品':'食べ物8%'}</span>${x.agreed?'<br><span class="muted">'+eEsc(x.agreed)+'</span>':''}</td><td>${x.base!=null?aYen(x.base):''}<br><span class="muted">込${aYen(x.inc)}</span></td><td>${inp?`<input type="number" inputmode="numeric" class="aNx" data-i="${i}" value="${eEsc(x.next)}" placeholder="${eEsc(x.base)}" style="width:80px;padding:6px" oninput="aDiff(this)">`:'<b>'+aYen(x.next)+'</b>'}</td><td class="aDf" data-i="${i}">${d==null?'':(d>0?'+':'')+d+'円'}</td><td class="aIn" data-i="${i}"></td></tr>`;}).join('')}</table>${inp?'<p class="muted">値上げは本体価格で入れます（内税の得意先も本体）。「込みだと」は開始日の税率で出します（食べ物は8%、2027年4月〜2029年3月に始まるものは1%、10%の品は10%）。変わらないメニューは空のままでかまいません。</p>':''}${r.prices.some(x=>x.memo)?'<p class="muted">'+eEsc(r.prices.map(x=>x.memo).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join('／'))+'</p>':''}</div></section>`;
     aEl().innerHTML=`<button class="big sub" onclick="aHome()">← 一覧にもどる</button>
     <section><div class="body"><div style="font-size:19px"><b>${eEsc(c.name)}</b></div><div class="muted">${eEsc(c.course)} ${eEsc(c.rj)}　${eEsc(c.addr)}${c.tanto?'　担当 '+eEsc(c.tanto):''}</div>${c.lat!=null&&!isNaN(c.lat)?`<a class="muted" href="https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}" target="_blank">地図で開く</a>`:''}</div></section>
     ${pr}
     <section><h2>${eEsc(A.plan)}の記録</h2><div class="body">
      <label class="l">結果</label><div class="res">${p.results.map(x=>`<button onclick="aRes(this)" data-v="${eEsc(x)}">${eEsc(x)}</button>`).join('')}</div>
      <label class="l">お客様の反応（キーボードのマイクで声でも入れられます）</label><textarea id="aMemo"></textarea>
-     ${inp?`<div id="aStartBox"><label class="l">新しい単価にする日（「${eEsc(p.priceAt)}」のときに入れる）</label><input type="date" id="aStart"></div>`:''}
+     ${inp?`<div id="aStartBox"><label class="l">新しい単価にする日（「${eEsc(p.priceAt)}」のときに入れる）</label><input type="date" id="aStart" onchange="aIncAll()"></div>`:''}
      <div class="two"><div><label class="l">訪問日</label><input type="date" id="aDate" value="${aToday()}"></div><div><label class="l">次に行く日</label><input type="date" id="aNext"></div></div>
      <label class="l">写真（あれば）</label><input type="file" accept="image/*" capture="environment" id="aPh" onchange="aPhotos(this.files)"><div class="photos" id="aPhs"></div>
      <button class="big" id="aSend" onclick="aSend()">記録する</button></div></section>
     <section><h2>今までの記録</h2><div class="body">${r.visits.length?r.visits.map(v=>`<div class="vis"><b>${eEsc(v.date)}</b> ${eEsc(v.plan)}：<b>${eEsc(v.result)}</b>（${eEsc(v.who)}）${v.memo?'<br>'+eEsc(v.memo):''}${v.next?'<br><span class="muted">次に行く日 '+eEsc(v.next)+'</span>':''}</div>`).join(''):'<span class="muted">まだありません</span>'}</div></section>`;
-    window.scrollTo(0,0);
+    aIncAll();window.scrollTo(0,0);
   }catch(e){alert(e.message||e);aHome();}
 }
-function aDiff(el){const x=A.prices[el.dataset.i];const td=document.querySelector('.aDf[data-i="'+el.dataset.i+'"]');const v=el.value.trim();td.textContent=(v===''||isNaN(Number(v))||isNaN(Number(x.now)))?'':((Number(v)-Number(x.now)>0?'+':'')+(Number(v)-Number(x.now))+'円');}
+function aDiff(el){const x=A.prices[el.dataset.i];const td=document.querySelector('.aDf[data-i="'+el.dataset.i+'"]');const v=el.value.trim();td.textContent=(v===''||isNaN(Number(v))||x.base==null)?'':((Number(v)-Number(x.base)>0?'+':'')+(Number(v)-Number(x.base))+'円');aIncAll();}
+function aIncAll(){const st=(document.getElementById('aStart')||{}).value||'';document.querySelectorAll('#annai .aIn').forEach(td=>{const x=A.prices[td.dataset.i];const el=document.querySelector('.aNx[data-i="'+td.dataset.i+'"]');const v=el?el.value.trim():String(x.next||'');td.innerHTML=(v===''||isNaN(Number(v)))?'':'<b>'+aYen(aInc(v,x.zei,st))+'</b><br><span class="muted">'+aPct(x.zei,st)+(st?'':'・今日の税率')+'</span>';});}
 function aRes(b){A.result=b.dataset.v;document.querySelectorAll('#annai .res button').forEach(x=>x.classList.toggle('on',x===b));}
 function aPhotos(files){
   [...files].slice(0,4-A.photos.length).forEach(f=>{const img=new Image();const u=URL.createObjectURL(f);
@@ -681,9 +685,9 @@ function aSend(){
   const b=document.getElementById('aSend');b.disabled=true;b.textContent='送っています…';
   const pl=aPlanObj();let prices=null,start='';
   if(pl.priceAt&&A.result===pl.priceAt){
-    prices=[...document.querySelectorAll('#annai .aNx')].map(el=>{const x=A.prices[el.dataset.i];return {menu:x.menu,tax:x.tax,now:x.now,next:el.value.trim()};}).filter(x=>x.next!=='');
+    prices=[...document.querySelectorAll('#annai .aNx')].map(el=>{const x=A.prices[el.dataset.i];return {cd:x.cd,menu:x.menu,tax:x.tax,base:x.base,next:el.value.trim()};}).filter(x=>x.next!=='');
     start=(document.getElementById('aStart')||{}).value||'';
-    if(!prices.length){b.disabled=false;b.textContent='記録する';return alert('決まった新しい単価を入れてください');}
+    if(!prices.length){b.disabled=false;b.textContent='記録する';return alert('決まった本体価格を入れてください');}
     if(!start){b.disabled=false;b.textContent='記録する';return alert('新しい単価にする日を入れてください');}
   }
   const rec={prices:prices,start:start,plan:A.plan,id:A.cust.id,result:A.result,memo:document.getElementById('aMemo').value.trim(),date:document.getElementById('aDate').value,next:document.getElementById('aNext').value,photos:A.photos.map(d=>({type:'image/jpeg',data:d.split(',')[1]}))};
@@ -702,7 +706,7 @@ async function aProg(){
   aBox();
   try{const r=await eRun('annaiProg',eCode(),A.plan);const pct=r.total?Math.round(r.done*100/r.total):0;
     let h=`<section><h2>${eEsc(r.plan)}　全体</h2><div class="body"><span class="num">${r.done}</span> / ${r.total}件（${pct}%）　今日の記録 ${r.todayVisits}件<div class="bar"><i style="width:${pct}%"></i></div></div></section>`;
-    if(r.raise){const k=r.raise;h+=`<section><h2>決まった値上げ</h2><div class="body"><span class="num">${k.custs}</span> 件の得意先（${k.rows}メニュー）　単価表に反映待ち ${k.wait}・反映済み ${k.done}<button class="big sub" onclick="aApply()">開始日が来た単価を、今の単価の表に反映する</button>${k.list.length?k.list.map(x=>`<div class="vis"><b>${eEsc(x.name)}</b> ${eEsc(x.menu)}（${eEsc(x.tax)}）<br>${aYen(x.now)} → <b>${aYen(x.next)}</b>　${eEsc(x.start)}から　<span class="muted">${eEsc(x.state)}</span></div>`).join(''):''}</div></section>`;}
+    if(r.raise){const k=r.raise;h+=`<section><h2>決まった値上げ</h2><div class="body"><span class="num">${k.custs}</span> 件の得意先（${k.rows}メニュー）　単価表に反映待ち ${k.wait}・反映済み ${k.done}<button class="big sub" onclick="aApply()">開始日が来た単価を、今の単価の表に反映する</button>${k.list.length?k.list.map(x=>`<div class="vis"><b>${eEsc(x.name)}</b> ${eEsc(x.menu)}（${eEsc(x.tax)}）<br>本体 ${aYen(x.now)} → <b>${aYen(x.next)}</b>（込み ${aYen(x.inc)}・${eEsc(x.zei)}）　${eEsc(x.start)}から　<span class="muted">${eEsc(x.state)}</span></div>`).join(''):''}</div></section>`;}
     h+=`<section><h2>営業ごと</h2><div class="body">${r.people.length?r.people.map(p=>`<div class="vis"><b>${eEsc(p.who)}</b>　記録${p.visits}回・${p.custs}件<br><span class="muted">${Object.entries(p.results).map(([k,v])=>eEsc(k)+' '+v).join('　')}</span></div>`).join(''):'<span class="muted">まだ記録がありません</span>'}</div></section>`;
     h+=`<section><h2>コースごと（押すとまだの得意先）</h2>${r.courses.map(c=>{const q=c.total?Math.round(c.done*100/c.total):0;return `<details><summary><span>${eEsc(c.course)}</span><span>${c.done} / ${c.total}</span></summary><div style="padding:0 14px"><div class="bar"><i style="width:${q}%"></i></div></div>${c.rest.map(x=>`<div class="row" onclick="aOpen('${eEsc(x.id)}')"><div><b>${eEsc(x.name)}</b><small>${eEsc(x.rj)}</small></div>${x.status?'<span class="tag again">'+eEsc(x.status)+'</span>':'<span class="tag">まだ</span>'}</div>`).join('')}</details>`;}).join('')}</section>`;
     document.getElementById('aBox').innerHTML=h;
@@ -722,7 +726,7 @@ async function aProg(){
 // ----- タブ（新規申請／新規営業） -----
 (function(){
   const nav=document.createElement('nav'); nav.id='tabs';
-  nav.innerHTML='<button data-t="s" class="on">新規申請</button><button data-t="e">新規営業</button><button data-t="a">案内・値上げ</button>';
+  nav.innerHTML='<button data-t="s" class="on">新規申請</button><button data-t="e">新規営業</button><button data-t="a">ミッション</button>';
   document.querySelector('header').after(nav);
   nav.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)eTab(b.dataset.t);});
   const h=document.createElement('input');h.type='hidden';h.name='営業先ID';document.getElementById('form').appendChild(h);
@@ -739,7 +743,7 @@ function eTab(t){
   const slk=document.getElementById('sampleLink'); if(slk) slk.style.display=s?'block':'none';
   document.getElementById('eigyo').hidden=!e; document.getElementById('eFoot').hidden=true;
   document.getElementById('annai').hidden=!a;
-  document.querySelector('header h1').textContent=e?'新規営業':a?'案内・値上げ':'新規取引申請書';
+  document.querySelector('header h1').textContent=e?'新規営業':a?'ミッション':'新規取引申請書';
   if(e) eHome();
   if(a) aStart();
   window.scrollTo(0,0);
