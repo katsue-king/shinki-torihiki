@@ -517,7 +517,12 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
   #eigyo .row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
   #eigyo .row:first-child{border-top:0}
   #eigyo .tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--acc2);color:var(--acc);margin-left:6px;white-space:nowrap}
-  #eigyo .tag.A{background:#fde7e2;color:#b3401f}#eigyo .tag.見送り{background:#eee;color:#888}
+  #eigyo .tag.A{background:#fde7e2;color:#b3401f}#eigyo .tag.B{background:#fff4e5;color:#a0600a}#eigyo .tag.C{background:#e8f0fb;color:#2f5d9a}#eigyo .tag.D{background:#eee;color:#777}#eigyo .tag.契約済み{background:#e3f4e5;color:#2e7d32}#eigyo .tag.見送り{background:#eee;color:#888}
+  #eigyo .rpTabs{display:flex;gap:4px;margin-bottom:8px}#eigyo .rpTabs button{flex:1;font-size:14px;padding:9px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub)}#eigyo .rpTabs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:bold}
+  #eigyo .rpCtl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#eigyo .rpCtl select,#eigyo .rpCtl input{flex:1 1 45%;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+  #eigyo .rpT{width:100%;border-collapse:collapse;font-size:14px}#eigyo .rpT th,#eigyo .rpT td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left}#eigyo .rpT tr{cursor:pointer}
+  #eigyo .rpGoal{padding:10px 12px;border-radius:10px;background:#fde7e2;color:#b3401f;margin-bottom:8px}#eigyo .rpGoal.ok{background:#e3f4e5;color:#2e7d32}
+  #eigyo .rpV{border-top:1px solid var(--line);padding:8px 2px;font-size:14px}
   #eigyo .rec{border-top:1px dashed var(--line);padding:10px 0;font-size:14px;white-space:pre-wrap}
   #eigyo .warn{background:#fff4e5;border:1px solid #f0c48a;border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
   #eigyo img.card{max-width:100%;border-radius:8px;margin-top:8px}
@@ -760,7 +765,7 @@ const RF=[
  {h:'今日の営業の記録'},
  {k:'訪問日',t:'date'},
  {k:'話した内容',t:'area'},{k:'次にやること',t:'area'},{k:'次の訪問予定日',t:'date'},
- {k:'見込み',t:'radio',o:['A（取れそう）','B（五分五分）','C（むずかしい）']},
+ {k:'見込み',t:'radio',o:['A（2か月以内に決まりそう）','B（話は聞いてくれる）','C（まだわからない）','D（今は無理）']},
  {h:'今の弁当の様子'},
  {k:'今の弁当業者',t:'text',l:'今どこの弁当か'},{k:'今の単価',t:'text',ph:'例：税込480円'},{k:'今の食数',t:'text',ph:'例：1日30食'},
  {k:'今の特別食',t:'area',l:'今の特別食の内容'},{k:'不満・要望',t:'area'},
@@ -782,7 +787,7 @@ async function eHome(){
   const m=document.getElementById('eigyo');
   const code=eCode();
   if(!code){m.innerHTML=`<section><h2>合言葉</h2><div class="body"><div class="f"><label>自分の合言葉</label><input type="text" id="eCodeIn"></div><button class="big" onclick="eSetCode()">はじめる</button></div></section>`;return;}
-  m.innerHTML=`<button class="big" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先と競合）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
+  m.innerHTML=`<button class="big" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eReport()">&#x1F4CA; 見込み客の一覧・ランク別の集計</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先と競合）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
   try{
     E.list=await eRun('eigyoList',code);
     document.getElementById('eCnt').textContent=E.list.length+'件';
@@ -892,6 +897,66 @@ async function eGpsMap(btn,name){
   catch(e){ box.innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>'; btn.disabled=false; }
 }
 let nDay='';
+// ----- 見込み客の一覧・集計（社長のフォームと同じ並びの訪問一覧つき）2026-12-04 -----
+const RP={d:null,tab:'sum',rank:'',tanto:'',q:'',sort:'rank'};
+async function eReport(){
+  const m=document.getElementById('eigyo');
+  m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><div id="rpBox"><section><div class="body hint">読み込み中…</div></section></div>`;
+  window.scrollTo(0,0);
+  try{RP.d=await eRun('eigyoReport',eCode());eRepDraw();}
+  catch(e){document.getElementById('rpBox').innerHTML='<section><div class="body hint">'+eEsc(e.message||e)+'</div></section>';}
+}
+function eRepRows(){
+  const d=RP.d,q=RP.q.trim();
+  let L=RP.tab==='visit'?d.visits.slice():d.custs.slice();
+  const rk=RP.tab==='visit'?9:0,tt=RP.tab==='visit'?2:8;
+  if(RP.rank)L=L.filter(r=>r[rk]===RP.rank);
+  if(RP.tanto)L=L.filter(r=>r[tt]===RP.tanto);
+  if(q)L=L.filter(r=>r.join(' ').indexOf(q)>=0);
+  const ord={A:1,B:2,C:3,D:4,'未設定':5,'契約済み':6};
+  if(RP.tab==='visit')L.sort((a,b)=>RP.sort==='old'?(a[1]<b[1]?-1:1):(a[1]<b[1]?1:-1));
+  else if(RP.sort==='meals')L.sort((a,b)=>(Number(b[4])||0)-(Number(a[4])||0));
+  else if(RP.sort==='day')L.sort((a,b)=>a[6]<b[6]?1:-1);
+  else L.sort((a,b)=>(ord[a[0]]||9)-(ord[b[0]]||9)||(Number(b[4])||0)-(Number(a[4])||0));
+  return L;
+}
+function eRepDraw(){
+  const d=RP.d,b=document.getElementById('rpBox');if(!b)return;
+  const tabs=[['sum','ランク別の集計'],['cust','見込み客'],['visit','訪問の一覧']];
+  let h=`<section><h2>見込み客の一覧<small>${eEsc(d.at)} 時点${d.all?'・全員分':'・自分の分'}</small></h2><div class="body"><div class="rpTabs">${tabs.map(t=>`<button class="${RP.tab===t[0]?'on':''}" onclick="RP.tab='${t[0]}';RP.sort='${t[0]==='visit'?'new':'rank'}';eRepDraw()">${t[1]}</button>`).join('')}</div>`;
+  if(RP.tab==='sum'){
+    const ks=['A','B','C','D','未設定','契約済み'],mean={A:d.meanings[0],B:d.meanings[1],C:d.meanings[2],D:d.meanings[3],'未設定':'ランクがまだ','契約済み':'もう取れた所'};
+    const a=d.sum.A.meals,ok=a>=d.goal;
+    h+=`<div class="rpGoal ${ok?'ok':''}">Aの見込み食数の合計 <b>${a}食</b>（月${d.goal}食の目標に${ok?'届いています':'あと'+(d.goal-a)+'食'}）</div>
+    <table class="rpT"><tr><th>ランク</th><th>件数</th><th>見込み食数</th><th>意味</th></tr>${ks.map(k=>`<tr onclick="RP.tab='cust';RP.rank='${k}';eRepDraw()"><td><span class="tag ${k}">${k}</span></td><td>${d.sum[k].n}</td><td>${d.sum[k].meals}</td><td class="hint">${eEsc(mean[k])}</td></tr>`).join('')}</table>
+    <p class="hint">行を押すと、そのランクの見込み客が出ます。ランクは営業先を開いて「見込み」を選び直すと変わります。</p>`;
+  }else{
+    const isV=RP.tab==='visit',L=eRepRows();
+    const people=[...new Set((isV?d.visits.map(r=>r[2]):d.custs.map(r=>r[8])))].filter(Boolean).sort();
+    h+=`<div class="rpCtl"><select onchange="RP.rank=this.value;eRepDraw()"><option value="">ランク：全部</option>${['A','B','C','D','未設定','契約済み'].map(k=>`<option value="${k}"${RP.rank===k?' selected':''}>${k}</option>`).join('')}</select>`+
+      (d.all?`<select onchange="RP.tanto=this.value;eRepDraw()"><option value="">担当：全員</option>${people.map(p=>`<option${RP.tanto===p?' selected':''}>${eEsc(p)}</option>`).join('')}</select>`:'')+
+      `<select onchange="RP.sort=this.value;eRepDraw()">${(isV?[['new','新しい順'],['old','古い順']]:[['rank','ランク順'],['meals','食数の多い順'],['day','最後に行った日の新しい順']]).map(o=>`<option value="${o[0]}"${RP.sort===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+      <input type="search" placeholder="会社名・住所・業者でしぼる" value="${eEsc(RP.q)}" onchange="RP.q=this.value;eRepDraw()"></div>
+      <div class="hint">${L.length}件${isV?'':'・見込み食数 '+L.reduce((s,r)=>s+(Number(r[4])||0),0)+'食'}</div>
+      <button class="big sub" onclick="eRepCopy()">この表をコピーする（エクセルやスプレッドシートに貼れます）</button>`+
+      (d.all?`<button class="big sub" onclick="eRepSheet(this)">スプレッドシートに出して開く（並べ替え・絞り込み用）</button>`:'');
+    if(isV)h+=L.slice(0,300).map(r=>`<div class="rpV"><b>${eEsc(r[1])}</b>　${eEsc(r[4])}　<span class="tag ${eEsc(r[9])}">${eEsc(r[9]||'－')}</span><div class="hint">${eEsc(r[2])}　${eEsc(r[3]||'業者？')}　${eEsc(r[6]||'?')}食　${eEsc(r[7])}</div>${eEsc(r[8])}</div>`).join('')+(L.length>300?'<div class="hint">ここには新しい300件まで出しています。全部はコピーかスプレッドシートで見てください。</div>':'');
+    else h+=L.map(r=>`<div class="row" onclick="eOpen('${eEsc(r[12])}')"><div><b>${eEsc(r[1])}</b><small style="display:block;color:var(--sub)">${eEsc(r[3]||'業者？')}　${eEsc(r[4]||'?')}食　${eEsc(r[5])}　最後 ${eEsc(r[6])}（${r[7]}回）${d.all?'　'+eEsc(r[8]):''}</small><small style="display:block;color:var(--sub)">${eEsc(String(r[9]).slice(0,60))}</small></div><div><span class="tag ${eEsc(r[0])}">${eEsc(r[0])}</span></div></div>`).join('');
+  }
+  b.innerHTML=h+'</div></section>';
+}
+function eRepCopy(){
+  const d=RP.d,isV=RP.tab==='visit',head=isV?d.visitHead:d.custHead,L=eRepRows().map(r=>isV?r:r.slice(0,12));
+  const t=[head].concat(L).map(r=>r.map(x=>String(x==null?'':x).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+  const done=()=>toast(L.length+'件をコピーしました。エクセルやスプレッドシートに貼り付けてください');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>eRepCopyOld(t,done));else eRepCopyOld(t,done);
+}
+function eRepCopyOld(t,done){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){toast('コピーできませんでした');}a.remove();}
+async function eRepSheet(btn){
+  btn.disabled=true;btn.textContent='作っています…（30秒ほど）';
+  try{const r=await eRun('eigyoReportSheet',eCode());const a=document.createElement('a');a.href=r.url;a.target='_blank';a.className='big';a.style.textAlign='center';a.style.textDecoration='none';a.textContent='できました。ここを押して開く';btn.replaceWith(a);}
+  catch(e){toast(e.message||e);btn.disabled=false;btn.textContent='スプレッドシートに出して開く（並べ替え・絞り込み用）';}
+}
 async function eNippo(day){
   document.getElementById('eFoot').hidden=true;
   const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -907,7 +972,8 @@ async function eNippo(day){
 }
 // ----- 営業の地図（営業先・訪問 ＋ 競合を見た）2026-12-03 -----
 const MAPC={'秀勝':'#d32f2f','朝日給食':'#f57c00','はやし':'#7b1fa2','浜の家':'#0288d1','谷口':'#5d4037','その他':'#616161','未記入':'#9e9e9e','なし':'#2e7d32','ランチ花梨':'#1f6b4f'};
-let MP={d:null,map:null,lay:null,show:{p:true,s:true},rv:{},tanto:''};
+let MP={d:null,map:null,lay:null,show:{p:true,s:true},rv:{},tanto:'',rk:{A:true,B:true,C:true,D:true,'済':true,'・':true}};
+const MPRK=[['A','A 2か月以内'],['B','B 話は聞く'],['C','C まだわからない'],['D','D 今は無理'],['済','契約済み'],['・','ランクなし']];
 function eMapLib(){
   if(window.L) return Promise.resolve();
   return new Promise((ok,ng)=>{
@@ -917,12 +983,12 @@ function eMapLib(){
 }
 async function eMap(){
   const m=document.getElementById('eigyo');
-  m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2 id="mpTitle">地図（営業先と競合）<small id="mpAt"></small></h2><div class="body"><div id="mpCtl" class="hint">読み込み中…（はじめは位置を調べるので少し時間がかかります）</div><div id="mpMap" style="height:62vh;min-height:360px;border-radius:10px;margin-top:8px;background:#e8ece8"></div><div class="hint" id="mpLeg" style="margin-top:6px">● 丸＝営業先（中の字は見込み A・B・C／済＝契約済み）　◆ ひし形＝ドライバーが競合を見た所　色＝今の業者</div></div></section><section><h2>エリアごとのまとめ</h2><div class="body" id="mpArea"><div class="hint">読み込み中…</div></div></section>`;
+  m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2 id="mpTitle">地図（営業先と競合）<small id="mpAt"></small></h2><div class="body"><div id="mpCtl" class="hint">読み込み中…（はじめは位置を調べるので少し時間がかかります）</div><div id="mpMap" style="height:62vh;min-height:360px;border-radius:10px;margin-top:8px;background:#e8ece8"></div><div class="hint" id="mpLeg" style="margin-top:6px">● 丸＝営業先（中の字は見込み A〜D／済＝契約済み）　◆ ひし形＝ドライバーが競合を見た所　色＝今の業者</div></div></section><section><h2>エリアごとのまとめ</h2><div class="body" id="mpArea"><div class="hint">読み込み中…</div></div></section>`;
   try{
     const [d]=await Promise.all([eRun('eigyoMapData',eCode()),eMapLib()]);
     MP.d=d;MP.map=null;MP.rv={};Object.keys(MAPC).forEach(k=>MP.rv[k]=true);
     document.getElementById('mpAt').textContent=d.at+' 時点';
-    if(!d.all){document.getElementById('mpLeg').textContent='● 丸＝営業先（中の字は見込み A・B・C／済＝契約済み）　色＝今の業者';const t=document.getElementById('mpTitle');if(t)t.firstChild.textContent='地図（自分の営業先）';}
+    if(!d.all){document.getElementById('mpLeg').textContent='● 丸＝営業先（中の字は見込み A〜D／済＝契約済み）　色＝今の業者';const t=document.getElementById('mpTitle');if(t)t.firstChild.textContent='地図（自分の営業先）';}
     eMapCtl();eMapDraw();eMapArea();
   }catch(e){document.getElementById('mpCtl').innerHTML='<span style="color:var(--warn)">'+eEsc(e.message||e)+'</span>';}
 }
@@ -930,7 +996,8 @@ function eMapCtl(){
   const d=MP.d,used={};d.prospects.concat(d.sightings).forEach(x=>used[x.rival]=1);
   const chip=(id,on,label,col)=>`<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-size:14px"><input type="checkbox" ${on?'checked':''} onchange="${id}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col||'#999'}"></span>${eEsc(label)}</label>`;
   let h='<div>'+chip("MP.show.p=this.checked;eMapDraw()",MP.show.p,'営業先 '+d.prospects.length+'件','#1f6b4f')+(d.all?chip("MP.show.s=this.checked;eMapDraw()",MP.show.s,'競合を見た '+d.sightings.length+'件','#616161'):'')+'</div><div>'+
-    Object.keys(MAPC).filter(k=>used[k]).map(k=>chip(`MP.rv['${k}']=this.checked;eMapDraw()`,MP.rv[k],k==='なし'?'弁当なし':k,MAPC[k])).join('')+'</div>';
+    Object.keys(MAPC).filter(k=>used[k]).map(k=>chip(`MP.rv['${k}']=this.checked;eMapDraw()`,MP.rv[k],k==='なし'?'弁当なし':k,MAPC[k])).join('')+'</div>'+
+    '<div>見込み：'+MPRK.map(([k,l])=>`<label style="display:inline-flex;align-items:center;gap:3px;margin:2px 8px 2px 0;font-size:14px"><input type="checkbox" ${MP.rk[k]?'checked':''} onchange="MP.rk['${k}']=this.checked;eMapDraw()">${eEsc(l)}</label>`).join('')+'</div>';
   if(d.all){const ts=[...new Set(d.prospects.map(p=>p.tanto))].sort();h+=`<div style="margin-top:4px">営業担当：<select onchange="MP.tanto=this.value;eMapDraw();eMapArea()"><option value="">全員</option>${ts.map(t=>`<option${MP.tanto===t?' selected':''}>${eEsc(t)}</option>`).join('')}</select></div>`;}
   const noPos=d.prospects.filter(p=>p.lat==null).length+d.sightings.filter(s=>s.lat==null).length;
   if(noPos)h+=`<div class="hint">場所がわからず地図に出せないもの：${noPos}件（住所を入れると出ます）</div>`;
@@ -955,8 +1022,9 @@ function eMapDraw(){
   }
   MP.lay.clearLayers();const pts=[];
   if(MP.show.p)d.prospects.forEach(p=>{
-    if(p.lat==null||!MP.rv[p.rival]||(MP.tanto&&p.tanto!==MP.tanto))return;
-    const c=MAPC[p.rival]||'#616161',t=p.state==='契約済み'?'済':(p.mikomi||'・'),dim=p.state==='見送り'?'opacity:.45;':'';
+    const t=p.state==='契約済み'?'済':(p.mikomi||'・');
+    if(p.lat==null||!MP.rv[p.rival]||(MP.tanto&&p.tanto!==MP.tanto)||MP.rk[t]===false)return;
+    const c=MAPC[p.rival]||'#616161',dim=p.state==='見送り'?'opacity:.45;':'';
     const ic=L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:`<div style="${dim}width:26px;height:26px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);color:#fff;font:bold 13px/26px sans-serif;text-align:center">${eEsc(t)}</div>`});
     L.marker([p.lat,p.lng],{icon:ic}).bindPopup(eMapPop(p)).addTo(MP.lay);pts.push([p.lat,p.lng]);
   });
