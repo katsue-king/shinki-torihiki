@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>花梨 クレーム</title>
+<link rel="manifest" href="manifest-claim.json">
+<link rel="apple-touch-icon" href="icon-claim-180.png">
+<link rel="icon" href="icon-claim-192.png">
+<meta name="theme-color" content="#10223a">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f3f5f8;color:#14213d}
+#top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#10223a;color:#fff}
+#top b{font-size:18px;flex:1}
+#bell{border:0;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;background:#fff;color:#10223a}
+#bell.on{background:#e3f1ea;color:#1f6b4f}
+#msg{font-size:13px;color:#5a6b80;padding:4px 14px;min-height:0}
+#msg:empty{display:none}
+#login{max-width:420px;margin:40px auto;padding:24px;background:#fff;border-radius:16px;border:1px solid #d5dae1}
+#login h1{font-size:22px;margin:0 0 6px}
+#login p{font-size:15px;color:#3f4a5c;margin:0 0 14px}
+#login input{width:100%;font-size:20px;padding:12px;border:2px solid #c9d1db;border-radius:10px}
+#login button{width:100%;margin-top:14px;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#b3261e;color:#fff}
+#app{position:fixed;left:0;right:0;bottom:0;top:52px}
+#app iframe{width:100%;height:100%;border:0;background:#fff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="top"><b>&#x26A0;&#xFE0F; 花梨 クレーム</b><button id="bell" type="button" hidden></button></div>
+<div id="msg"></div>
+<div id="login" hidden>
+  <h1>花梨 クレーム</h1>
+  <p>自分の合言葉を入れてください。次からは入れなくても開きます。</p>
+  <input type="password" id="code" autocomplete="current-password" inputmode="text">
+  <button type="button" id="go">開く</button>
+</div>
+<div id="app" hidden><iframe id="fr" title="クレームの画面" allow="camera; geolocation"></iframe></div>
+<script>
+/* クレームだけのアプリ（2026-12-07）：営業手帳を開かなくても、クレームの画面とスマホを鳴らす通知が使える */
+var EXEC='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
+var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
+var $=function(i){return document.getElementById(i)};
+function getCode(){try{return localStorage.getItem('claim_code')||'';}catch(e){return '';}}
+function say(t){$('msg').textContent=t||'';}
+function api(name,args){
+  return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:name,args:args})})
+    .then(function(r){return r.json();}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'うまくいきませんでした');return j.result;});
+}
+function open(){
+  var c=getCode();
+  if(!c){$('login').hidden=false;$('app').hidden=true;$('bell').hidden=true;return;}
+  $('login').hidden=true;$('app').hidden=false;
+  if(!$('fr').src)$('fr').src=EXEC+'?page=kujo&k='+encodeURIComponent(c);
+  setupBell();
+}
+$('go').addEventListener('click',function(){
+  var c=$('code').value.trim();if(!c){say('合言葉を入れてください');return;}
+  say('確かめています…');
+  api('whoAmI',[c]).then(function(n){
+    if(!n){say('合言葉が違います');return;}
+    try{localStorage.setItem('claim_code',c);}catch(e){}
+    say(n+' さん');setTimeout(function(){say('');},2500);open();
+  }).catch(function(e){say(e.message);});
+});
+$('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click();});
+// スマホを鳴らす通知
+var reg=null,on=false;
+function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='===='.slice(s.length%4||4);var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function showBell(){var b=$('bell');b.hidden=false;b.className=on?'on':'';b.innerHTML=on?'&#x1F514; 通知オン':'&#x1F515; 通知をオンにする';}
+function setupBell(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  navigator.serviceWorker.register('sw.js').then(function(r){reg=r;return r.pushManager.getSubscription();})
+    .then(function(s){on=!!s&&Notification.permission==='granted';showBell();}).catch(function(){});
+}
+$('bell').addEventListener('click',function(){
+  var c=getCode();if(!c||!reg)return;
+  if(on){say('試しに鳴らしています…');api('pushTest',[c]).then(function(){say('送りました。スマホが鳴れば大丈夫です');}).catch(function(e){say(e.message);});return;}
+  if(Notification.permission==='denied'){say('このスマホで通知が止められています。スマホの設定で通知を許可してください');return;}
+  say('準備しています…');
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){say('通知が許可されませんでした。もう一度押して「許可」を選んでください');return;}
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)}).then(function(s){
+      return api('pushSub',[c,JSON.parse(JSON.stringify(s)),navigator.userAgent]);
+    }).then(function(r){on=true;showBell();say((r&&r.name?r.name+' さんの':'')+'このスマホを登録しました。試しに鳴らします…');return api('pushTest',[c]);})
+      .then(function(){say('登録できました。スマホが鳴れば大丈夫です');});
+  }).catch(function(e){say('登録できませんでした：'+(e&&e.message||e));});
+});
+open();
+</script>
+</body>
+</html>
