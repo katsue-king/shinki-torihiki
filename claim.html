@@ -22,13 +22,17 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Hiragino San
 #login p{font-size:15px;color:#3f4a5c;margin:0 0 14px}
 #login input{width:100%;font-size:20px;padding:12px;border:2px solid #c9d1db;border-radius:10px}
 #login button{width:100%;margin-top:14px;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#b3261e;color:#fff}
-#app{position:fixed;left:0;right:0;bottom:0;top:52px}
-#app iframe{width:100%;height:100%;border:0;background:#fff}
+#app{max-width:420px;margin:28px auto;padding:0 16px;display:flex;flex-direction:column;gap:14px}
+.big{display:block;text-align:center;text-decoration:none;font-size:20px;font-weight:700;padding:18px;border-radius:14px;border:2px solid #10223a;background:#fff;color:#10223a}
+.big.red{background:#b3261e;border-color:#b3261e;color:#fff}
+.big.on{background:#e3f1ea;border-color:#1f6b4f;color:#1f6b4f}
+.note{font-size:14px;color:#5a6b80;margin:0}
+.link{background:none;border:0;color:#5a6b80;font-size:14px;text-decoration:underline}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="top"><b>&#x26A0;&#xFE0F; 花梨 クレーム</b><button id="bell" type="button" hidden></button></div>
+<div id="top"><b>&#x26A0;&#xFE0F; 花梨 クレーム</b></div>
 <div id="msg"></div>
 <div id="login" hidden>
   <h1>花梨 クレーム</h1>
@@ -36,7 +40,12 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Hiragino San
   <input type="password" id="code" autocomplete="current-password" inputmode="text">
   <button type="button" id="go">開く</button>
 </div>
-<div id="app" hidden><iframe id="fr" title="クレームの画面" allow="camera; geolocation"></iframe></div>
+<div id="app" hidden>
+  <a id="openk" class="big red" href="#">クレームの画面を開く</a>
+  <p class="note">通知がオンなら、次からはアイコンを押すとすぐクレームの画面が開きます。</p>
+  <button id="bell2" class="big" type="button">通知をオンにする</button>
+  <button id="out" class="link" type="button">合言葉を入れ直す</button>
+</div>
 <script>
 /* クレームだけのアプリ（2026-12-07）：営業手帳を開かなくても、クレームの画面とスマホを鳴らす通知が使える */
 var EXEC='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
@@ -48,11 +57,12 @@ function api(name,args){
   return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:name,args:args})})
     .then(function(r){return r.json();}).then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'うまくいきませんでした');return j.result;});
 }
+function kujoUrl(){return EXEC+'?page=kujo&k='+encodeURIComponent(getCode());}
+var first=true;
 function open(){
   var c=getCode();
-  if(!c){$('login').hidden=false;$('app').hidden=true;$('bell').hidden=true;return;}
-  $('login').hidden=true;$('app').hidden=false;
-  if(!$('fr').src)$('fr').src=EXEC+'?page=kujo&k='+encodeURIComponent(c);
+  if(!c){$('login').hidden=false;$('app').hidden=true;return;}
+  $('login').hidden=true;$('app').hidden=false;$('openk').href=kujoUrl();
   setupBell();
 }
 $('go').addEventListener('click',function(){
@@ -68,13 +78,13 @@ $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').clic
 // スマホを鳴らす通知
 var reg=null,on=false;
 function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='===='.slice(s.length%4||4);var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
-function showBell(){var b=$('bell');b.hidden=false;b.className=on?'on':'';b.innerHTML=on?'&#x1F514; 通知オン':'&#x1F515; 通知をオンにする';}
+function showBell(){var b=$('bell2');b.className=on?'big on':'big';b.innerHTML=on?'&#x1F514; 通知オン（押すと試しに鳴らす）':'&#x1F515; 通知をオンにする（スマホが鳴る）';if(on&&first&&!/[?&]stay/.test(location.search)){first=false;location.href=kujoUrl();}first=false;}
 function setupBell(){
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){$('bell2').hidden=true;return;}
   navigator.serviceWorker.register('sw.js').then(function(r){reg=r;return r.pushManager.getSubscription();})
-    .then(function(s){on=!!s&&Notification.permission==='granted';showBell();}).catch(function(){});
+    .then(function(s){on=!!s&&Notification.permission==='granted';showBell();}).catch(function(){$('bell2').hidden=true;});
 }
-$('bell').addEventListener('click',function(){
+$('bell2').addEventListener('click',function(){
   var c=getCode();if(!c||!reg)return;
   if(on){say('試しに鳴らしています…');api('pushTest',[c]).then(function(){say('送りました。スマホが鳴れば大丈夫です');}).catch(function(e){say(e.message);});return;}
   if(Notification.permission==='denied'){say('このスマホで通知が止められています。スマホの設定で通知を許可してください');return;}
@@ -87,6 +97,7 @@ $('bell').addEventListener('click',function(){
       .then(function(){say('登録できました。スマホが鳴れば大丈夫です');});
   }).catch(function(e){say('登録できませんでした：'+(e&&e.message||e));});
 });
+$('out').addEventListener('click',function(){try{localStorage.removeItem('claim_code');}catch(e){}location.reload();});
 open();
 </script>
 </body>
