@@ -1684,5 +1684,38 @@ function eFillShinsei(c){
   setTimeout(cnt,1500);setInterval(cnt,60000);
 })();
 </script>
+<script>
+/* スマホを直接鳴らす通知のスイッチ（2026-12-07） */
+(function(){
+  var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  function code(){try{return (typeof CODE!=='undefined'&&CODE)||(typeof eCode==='function'&&eCode())||localStorage.getItem('adm')||localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||'';}catch(e){return '';}}
+  function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='===='.slice(s.length%4||4);var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+  var w=document.createElement('div');w.style.cssText='margin:8px 12px 0';
+  var b=document.createElement('button');b.type='button';
+  b.style.cssText='display:block;width:100%;padding:12px 14px;border-radius:12px;border:2px solid #10223a;background:#fff;color:#10223a;font-weight:700;font-size:16px';
+  var m=document.createElement('div');m.style.cssText='font-size:13px;color:#5a6b80;margin-top:4px;min-height:1em';
+  w.appendChild(b);w.appendChild(m);
+  var bar=document.getElementById('clmBar');(bar||document.querySelector('header')).after(w);
+  var reg=null,on=false;
+  function show(){b.innerHTML=on?'&#x1F514; このスマホは通知オン（押すと試しに鳴らす）':'&#x1F515; このスマホに通知を出す（クレームが入るとスマホが鳴る）';b.style.background=on?'#eef7f1':'#fff';}
+  function say(t){m.textContent=t;}
+  navigator.serviceWorker.register('sw.js').then(function(r){reg=r;return r.pushManager.getSubscription();}).then(function(s){on=!!s&&Notification.permission==='granted';show();}).catch(function(){w.hidden=true;});
+  b.addEventListener('click',function(){
+    var c=code();if(!c){say('先に自分の合言葉を入れてください');return;}
+    if(on){say('鳴らしています…');google.script.run.withSuccessHandler(function(){say('送りました。スマホが鳴れば大丈夫です');}).withFailureHandler(function(e){say(e.message||String(e));}).pushTest(c);return;}
+    if(Notification.permission==='denied'){say('このスマホで通知が止められています。スマホの設定で「通知」を許可してください');return;}
+    say('準備しています…');
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){say('通知が許可されませんでした。もう一度押して「許可」を選んでください');return;}
+      return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)}).then(function(s){
+        google.script.run.withSuccessHandler(function(r){on=true;show();say((r&&r.name?r.name+' さんの':'')+'このスマホを登録しました。試しに鳴らします…');
+          google.script.run.withSuccessHandler(function(){say('登録できました。スマホが鳴れば大丈夫です');}).withFailureHandler(function(e){say(e.message||String(e));}).pushTest(c);})
+          .withFailureHandler(function(e){say(e.message||String(e));}).pushSub(c,JSON.parse(JSON.stringify(s)),navigator.userAgent);
+      });
+    }).catch(function(e){say('登録できませんでした：'+(e&&e.message||e));});
+  });
+})();
+</script>
 </body>
 </html>
