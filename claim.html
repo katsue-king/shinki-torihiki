@@ -52,6 +52,8 @@ var EXEC='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihE
 var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
 var $=function(i){return document.getElementById(i)};
 function getCode(){try{return localStorage.getItem('claim_code')||'';}catch(e){return '';}}
+/* 案内の読み取りコードから開いたとき：合言葉を覚えて、アドレスからは消す */
+(function(){var m=location.search.match(/[?&]k=([^&]+)/);if(m){try{localStorage.setItem('claim_code',decodeURIComponent(m[1]));}catch(e){}history.replaceState(null,'',location.pathname+'?stay=1');}})();
 function say(t){$('msg').textContent=t||'';}
 function api(name,args){
   return fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:name,args:args})})
