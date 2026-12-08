@@ -176,7 +176,7 @@ function placePicker(e){const l=placeList();
  return `<div class="pk"><button data-pk="mine" aria-pressed="${pick==='mine'}">自分の営業先</button><button data-pk="cust" aria-pressed="${pick==='cust'}">今のお客さん</button><button data-pk="recent" aria-pressed="${pick==='recent'}">前に入れた所</button></div>
  <input type="text" id="pq" value="${esc(pq)}" placeholder="名前で探す（ひらがなでも）" autocomplete="off">
  <div class="lst" id="pl">${plHtml(l)}</div>
- <details style="margin-top:8px" ${e.free?'open':''}><summary style="font-size:14px;color:var(--mute);min-height:36px">リストに無い所（飛び込み・会議など）は手で書く</summary><input type="text" id="fp" value="${e.free?esc(e.place):''}" placeholder="例：姫路市内 飛び込み（飾磨区）"></details>`;}
+ <label for="fp" style="font-weight:400;font-size:14px;color:var(--mute);margin:10px 0 4px">リストに無いときは、ここに手で書く</label><input type="text" id="fp" value="${e.free?esc(e.place):''}" placeholder="例：姫路市内 飛び込み（飾磨区）">`;}
 const plHtml=l=>l.length?l.slice(0,40).map(x=>`<button data-pp="${esc(x.n)}" data-ps="${esc(x.sub)}" data-pkind="${esc(x.kind)}">${x.rk?`<span class="rk">見込み${esc(x.rk)}</span>`:''}${esc(x.n)}<small>${esc(x.sub)}</small></button>`).join(''):`<p class="none">${pick==='mine'?'自分の営業先に見つかりません。「今のお客さん」も見てください':pick==='cust'?'今のお客さんに見つかりません':'まだありません'}</p>`;
 function sheetView(){const e=f;
  return `<div class="sheet" data-close><div role="dialog" aria-label="予定"><h2>${e.id?'予定を直す':'予定を足す'}</h2>
