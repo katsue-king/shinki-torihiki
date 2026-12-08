@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>営業の予定（試作）</title>
+<style>
+:root{--bg:#f3f6f9;--card:#fff;--ink:#10223a;--mute:#5a6b80;--line:#dbe4ec;--acc:#1f6b4f;--acc2:#e3f1ea;--hot:#d9480f;--hot2:#ffe8d9;--sky:#0e5c8a;--sky2:#e2f0fa}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:44px;padding:8px 12px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4fb3e8;outline-offset:2px}
+.top{background:var(--ink);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+.top b{font-size:18px}.top small{display:block;opacity:.8;font-size:13px}
+.note{background:#fff3cd;color:#6b4e00;font-size:13px;padding:8px 16px}
+.sw{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:58px;z-index:4}
+.sw button{border:0;border-radius:0;color:var(--mute);min-height:48px}.sw button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -4px 0 var(--acc)}
+main{max-width:680px;margin:0 auto;padding:14px 14px 90px}
+.who{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.who button{flex:none;border-radius:99px;min-height:38px}
+.who button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wk{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-bottom:8px}
+.wk b{text-align:center;font-size:15px}.wk button{min-height:40px;padding:4px 12px}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+.days button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:64px;font-weight:700}
+.days button small{font-weight:400;color:var(--mute);font-size:12px}
+.days button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.days button[aria-pressed=true] small{color:#cfd8e3}
+.days .dot{font-size:12px;border-radius:99px;padding:0 6px;background:var(--sky2);color:var(--sky)}
+.days button[aria-pressed=true] .dot{background:#fff}
+.days .today{border:2px solid var(--acc)}
+h2{font-size:18px;margin:4px 0 10px}
+.ev{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.ev time{font-weight:700;font-size:15px}
+.ev .t{font-weight:700}.ev .t small{font-weight:400;color:var(--mute);font-size:13px;display:block}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-right:4px;vertical-align:1px}
+.k1{background:var(--hot2);color:var(--hot)}.k2{background:var(--sky2);color:var(--sky)}.k3{background:#fde2e1;color:#b3261e}.k4{background:#efe7fb;color:#5b3a9a}.k5{background:#eceff3;color:#3f4a5c}
+.auto{display:inline-block;white-space:nowrap;font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:99px;padding:0 6px;margin-top:2px}
+.res{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.r-ok{background:var(--acc2);color:var(--acc)}.r-no{background:#eceff3;color:var(--mute)}.r-late{background:var(--hot2);color:var(--hot)}
+.empty{background:#fff;border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+.add{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 28px));background:var(--acc);color:#fff;border:0;min-height:56px;font-size:17px;border-radius:16px;box-shadow:0 6px 18px rgba(16,34,58,.25)}
+.sheet{position:fixed;inset:0;background:rgba(16,34,58,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:#fff;width:min(680px,100%);border-radius:20px 20px 0 0;padding:16px 16px 22px;max-height:92vh;overflow:auto}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=time],input[type=date],select,textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-height:40px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;margin-top:18px;background:var(--acc);color:#fff;border:0;min-height:52px;font-size:17px}
+.ghost{width:100%;margin-top:8px;border:0;background:none;color:var(--mute)}
+/* 責任者 */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+.sum b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.sum small{color:var(--mute);font-size:13px}
+.grid{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.grid th,.grid td{padding:8px 4px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+.grid th{background:#f7f9fb;color:var(--mute);font-weight:700;font-size:13px}
+.grid td:first-child,.grid th:first-child{text-align:left;padding-left:12px;font-weight:700;white-space:nowrap}
+.grid tr:last-child td{border-bottom:0}
+.cell{display:block;width:100%;min-height:46px;border:0;border-radius:10px;padding:4px 2px;font-weight:700;background:none}
+.cell small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.c-none{background:#fde2e1;color:#b3261e}.c-low{background:var(--hot2);color:var(--hot)}.c-ok{background:var(--acc2);color:var(--acc)}.c-fut{background:var(--sky2);color:var(--sky)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin:8px 0 16px}.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px}
+.now{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.now .h{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.bar{height:8px;border-radius:99px;background:#e6edf3;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.now small{color:var(--mute);font-size:13px}
+.cm{display:flex;gap:8px;margin-top:8px}.cm input{flex:1}.cm button{flex:none}
+.msg{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:10;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<div class="top"><b>花梨 営業手帳　予定</b><small id="sub">試作（見本のデータで動きます）</small></div>
+<div class="note">試作です。ここで入れた予定はこのスマホの中だけに残ります。本番は営業手帳の中に入り、みんなの予定が責任者の画面に集まります。</div>
+<div class="sw"><button data-v="me" aria-pressed="true">自分の予定</button><button data-v="boss" aria-pressed="false">責任者の画面</button></div>
+<main id="main"></main>
+<div class="msg" id="msg"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)};
+const PEOPLE=['本多','安藤','廣澤','星川'];
+const KINDS=[['新規訪問','k1'],['今のお客さん','k2'],['クレーム対応','k3'],['試食・見本','k4'],['会議・事務','k5']];
+const kc=k=>(KINDS.find(x=>x[0]===k)||['','k5'])[1];
+const DOW='日月火水木金土';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const md=s=>{const p=s.split('-');return Number(p[1])+'/'+Number(p[2])};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const TODAY=ymd(new Date());
+let view='me',me='本多',wk=monday(new Date()),day=TODAY,sheet=null,f={},bossWho=null,bossDay=null;
+
+/* 見本のデータ：予定（自動で入るもの＝訪問記録の「次の訪問予定日」・ミッションの期限）と、実績（訪問記録・位置の記録） */
+function seed(){
+ const w=monday(new Date()),D=i=>ymd(add(w,i)),E=[];
+ const P=(who,i,t,place,kind,memo,auto,done)=>E.push({id:Math.random().toString(36).slice(2,9),who,day:D(i),t,place,kind,memo,auto:auto||'',done:done||''});
+ P('本多',0,'09:30','グローリー 本社','今のお客さん','12月の献立を持っていく','次の訪問予定日','09:41');
+ P('本多',0,'11:00','デービー精工 姫路工場','クレーム対応','12/8の異物のおわび','', '11:05');
+ P('本多',0,'14:00','山陽建設 姫路営業所','新規訪問','見積もりを出す（見込みA）','次の訪問予定日','');
+ P('本多',1,'10:00','姫路市内 飛び込み（飾磨区）','新規訪問','5件まわる','','');
+ P('本多',1,'15:00','ハリマ化成 加古川','試食・見本','試食10食','','');
+ P('本多',2,'09:00','営業会議（本社）','会議・事務','','','');
+ P('本多',3,'13:30','東洋精機 たつの','今のお客さん','消費税1%の案内','ミッション期限','');
+ P('安藤',0,'10:00','三田 ○○工業','新規訪問','担当者と初めて会う','', '10:20');
+ P('安藤',0,'13:00','丹波 △△製作所','今のお客さん','値上げの説明','ミッション期限','');
+ P('安藤',2,'09:00','営業会議（本社）','会議・事務','','','');
+ P('安藤',3,'11:00','西脇 □□紡績','試食・見本','試食15食','','');
+ P('廣澤',0,'09:30','小野 ××電機','今のお客さん','','次の訪問予定日','09:28');
+ P('廣澤',0,'11:30','三木 ◇◇金物','新規訪問','名刺交換のお礼','','11:50');
+ P('廣澤',0,'15:00','加古川 ☆☆化学','新規訪問','見込みB→A','','');
+ P('廣澤',2,'09:00','営業会議（本社）','会議・事務','','','');
+ P('廣澤',4,'10:00','神戸市西区 ▽▽物流','試食・見本','','','');
+ P('星川',2,'09:00','営業会議（本社）','会議・事務','','','');
+ P('星川',2,'13:00','本多さんに同行（姫路）','新規訪問','新人の同行','','');
+ return E;}
+let EV;try{EV=JSON.parse(localStorage.getItem('yotei_v1')||'null')}catch(_){}
+if(!Array.isArray(EV))EV=seed();
+const save=()=>{try{localStorage.setItem('yotei_v1',JSON.stringify(EV))}catch(_){}};
+const evOf=(who,d)=>EV.filter(e=>e.who===who&&e.day===d).sort((a,b)=>a.t<b.t?-1:1);
+function resOf(e){if(e.done)return `<span class="res r-ok">行った ${esc(e.done)}</span>`;if(e.kind==='会議・事務')return '';
+ if(e.day<TODAY||(e.day===TODAY&&e.t<nowHM()))return `<span class="res r-late">記録なし</span>`;return `<span class="res r-no">これから</span>`;}
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+
+function weekBar(who){let h=`<div class="wk"><button data-wk="-1" aria-label="前の週">‹ 前の週</button><b>${md(ymd(wk))}〜${md(ymd(add(wk,5)))}</b><button data-wk="1" aria-label="次の週">次の週 ›</button></div><div class="days">`;
+ for(let i=0;i<6;i++){const d=ymd(add(wk,i)),n=evOf(who,d).length;h+=`<button data-day="${d}" aria-pressed="${d===day}" class="${d===TODAY?'today':''}">${DOW[add(wk,i).getDay()]}<small>${md(d)}</small>${n?`<span class="dot">${n}件</span>`:'<small>—</small>'}</button>`}
+ return h+'</div>';}
+function evList(who,d,edit){const l=evOf(who,d);
+ if(!l.length)return `<div class="empty">${edit?'この日の予定はまだありません。<br>下の「予定を足す」から入れてください。':'この日の予定は入っていません'}</div>`;
+ return l.map(e=>`<div class="ev"><time>${esc(e.t)}</time><div class="t"><span class="tag ${kc(e.kind)}">${esc(e.kind)}</span>${e.auto?`<span class="auto">自動：${esc(e.auto)}</span>`:''}<br>${esc(e.place)}${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${resOf(e)}${edit?`<button data-ed="${e.id}" style="min-height:34px;padding:2px 10px;font-size:13px">直す</button>`:''}</div></div>`).join('');}
+function meView(){const dd=new Date(day);
+ return `<div class="who">${PEOPLE.map(p=>`<button data-me="${p}" aria-pressed="${me===p}">${p}さん</button>`).join('')}</div><p style="margin:-4px 0 10px;font-size:13px;color:var(--mute)">試作なので、だれの画面でも見られます（本番は自分の分だけ）</p>
+ ${weekBar(me)}<h2>${md(day)}（${DOW[dd.getDay()]}）の予定</h2>${evList(me,day,true)}
+ <p style="font-size:13px;color:var(--mute)">「自動」は、訪問記録の「次の訪問予定日」とミッションの期限から入ったものです。訪問記録を入れると「行った」になります。</p>
+ <button class="add" data-new>＋ 予定を足す</button>`;}
+function cellCls(who,d){const l=evOf(who,d).filter(e=>e.kind!=='会議・事務'),all=evOf(who,d);
+ if(d>TODAY)return all.length?['c-fut',`${all.length}件`,'予定']:['c-none','なし','予定'];
+ if(!all.length)return ['c-none','なし','予定'];
+ const ok=l.filter(e=>e.done).length;return [l.length&&ok<l.length?'c-low':'c-ok',`${ok}/${l.length}`,'行った'];}
+function bossView(){const days=[...Array(6)].map((_,i)=>ymd(add(wk,i)));
+ const todayAll=PEOPLE.map(p=>evOf(p,TODAY).filter(e=>e.kind!=='会議・事務'));
+ const plan=todayAll.reduce((a,l)=>a+l.length,0),done=todayAll.reduce((a,l)=>a+l.filter(e=>e.done).length,0),none=PEOPLE.filter((p,i)=>!evOf(p,TODAY).length).length;
+ let h=`<div class="sum"><div><b>${plan}</b><small>今日の訪問予定</small></div><div><b>${done}</b><small>行った</small></div><div><b style="color:${none?'#b3261e':'inherit'}">${none}人</b><small>今日の予定なし</small></div></div>
+ <h2>今日のようす</h2>${PEOPLE.map((p,i)=>{const l=todayAll[i],ok=l.filter(e=>e.done).length,nx=evOf(p,TODAY).find(e=>!e.done&&e.t>=nowHM());
+  return `<div class="now"><div class="h"><span>${p}さん</span><span>${l.length?`${ok}/${l.length}件`:'<span style="color:#b3261e">予定なし</span>'}</span></div><div class="bar"><i style="width:${l.length?Math.round(ok/l.length*100):0}%"></i></div><small>${nx?`次：${esc(nx.t)} ${esc(nx.place)}`:l.length?'今日の予定は終わり':'予定を入れるよう声をかけてください'}</small></div>`}).join('')}
+ <h2 style="margin-top:18px">週の予定と行ったか</h2>${weekBar(PEOPLE[0]).replace(/<div class="days">[\s\S]*$/,'')}
+ <table class="grid"><thead><tr><th>名前</th>${days.map(d=>`<th>${DOW[new Date(d).getDay()]}<br>${md(d)}</th>`).join('')}</tr></thead><tbody>
+ ${PEOPLE.map(p=>`<tr><td>${p}</td>${days.map(d=>{const [c,a,b]=cellCls(p,d);return `<td><button class="cell ${c}" data-bw="${p}" data-bd="${d}" aria-label="${p}さん ${md(d)}">${a}<small>${b}</small></button></td>`}).join('')}</tr>`).join('')}</tbody></table>
+ <div class="legend"><span><i style="background:#d6f2e3"></i>予定どおり</span><span><i style="background:#ffe8d9"></i>行っていない予定あり</span><span><i style="background:#fde2e1"></i>予定なし</span><span><i style="background:#e2f0fa"></i>これからの予定</span></div>
+ ${bossWho?`<h2 id="bd">${bossWho}さん　${md(bossDay)}（${DOW[new Date(bossDay).getDay()]}）</h2>${evList(bossWho,bossDay,false)}<label for="bc">${bossWho}さんにひとこと（試作では送りません）</label><div class="cm"><input type="text" id="bc" placeholder="例：山陽建設は見積もりを今週中に"><button data-bsend>送る</button></div>`:'<p style="font-size:14px;color:var(--mute)">表のますを押すと、その人のその日の予定と行ったかが出ます。</p>'}`;
+ return h;}
+function sheetView(){const e=f;
+ return `<div class="sheet" data-close><div role="dialog" aria-label="予定"><h2>${e.id?'予定を直す':'予定を足す'}</h2>
+ <div class="row2"><div><label for="fd">日にち</label><input type="date" id="fd" value="${esc(e.day)}"></div><div><label for="ft">時間</label><input type="time" id="ft" value="${esc(e.t)}"></div></div>
+ <label>何をしに</label><div class="seg">${KINDS.map(k=>`<button data-k="${k[0]}" aria-pressed="${e.kind===k[0]}">${k[0]}</button>`).join('')}</div>
+ <label for="fp">行き先（会社名・場所）</label><input type="text" id="fp" value="${esc(e.place)}" placeholder="例：山陽建設 姫路営業所" list="cands">
+ <datalist id="cands">${[...new Set(EV.map(x=>x.place))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+ <label for="fm">メモ（なくてもよい）</label><input type="text" id="fm" value="${esc(e.memo)}" placeholder="例：見積もりを出す">
+ <button class="go" data-ok>${e.id?'直す':'入れる'}</button>${e.id?'<button class="ghost" data-del style="color:#b3261e">この予定を消す</button>':''}<button class="ghost" data-cancel>やめる</button></div></div>`;}
+function draw(){document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+ $('main').innerHTML=view==='me'?meView():bossView();
+ const old=document.querySelector('.sheet');if(old)old.remove();if(sheet)document.body.insertAdjacentHTML('beforeend',sheetView());}
+const grab=()=>{const g=id=>($(id)||{}).value||'';f.day=g('fd')||f.day;f.t=g('ft')||f.t;f.place=g('fp');f.memo=g('fm')};
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-close]');if(!b)return;const t=b.dataset;
+ if('close' in t&&e.target!==b)return;
+ if(t.v){view=t.v;sheet=null;draw();return}
+ if(t.me){me=t.me;draw();return}
+ if(t.wk){wk=add(wk,7*t.wk);day=ymd(wk);bossWho=null;draw();return}
+ if(t.day){day=t.day;draw();return}
+ if('new' in t){f={day,t:'10:00',kind:'',place:'',memo:''};sheet=1;draw();setTimeout(()=>$('fp')&&$('fp').focus(),50);return}
+ if(t.ed){const x=EV.find(y=>y.id===t.ed);f=Object.assign({},x);sheet=1;draw();return}
+ if(t.k){grab();f.kind=t.k;draw();return}
+ if('cancel' in t||'close' in t){sheet=null;draw();return}
+ if('del' in t){EV=EV.filter(x=>x.id!==f.id);save();sheet=null;toast('消しました');draw();return}
+ if('ok' in t){grab();if(!f.kind){toast('何をしにを選んでください');return}if(!f.place.trim()){toast('行き先を入れてください');return}
+  if(f.id){Object.assign(EV.find(x=>x.id===f.id),f)}else EV.push(Object.assign({id:Math.random().toString(36).slice(2,9),who:me,auto:'',done:''},f));
+  save();day=f.day;wk=monday(new Date(f.day));sheet=null;toast('入れました（責任者の画面にも出ます）');draw();return}
+ if(t.bw){bossWho=t.bw;bossDay=t.bd;draw();setTimeout(()=>{const x=$('bd');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
+ if('bsend' in t){const v=($('bc')||{}).value||'';if(!v.trim()){toast('書く内容を入れてください');return}toast(bossWho+'さんに送りました（試作なので実際には送っていません）');$('bc').value='';return}
+});
+draw();
+}
+</script>
+</body>
+</html>
