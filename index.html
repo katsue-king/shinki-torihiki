@@ -1685,6 +1685,29 @@ function eFillShinsei(c){
 })();
 </script>
 <script>
+/* 今日の弁当（2026-12-08）：会社のインスタ（lunch_karin）に上がった今日の写真を、営業が回る先ですぐ見せられるように */
+(function(){
+  function code(){try{return (typeof CODE!=='undefined'&&CODE)||(typeof eCode==='function'&&eCode())||localStorage.getItem('adm')||localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||'';}catch(e){return '';}}
+  var w=document.createElement('div');w.id='bentoBar';w.hidden=true;
+  w.style.cssText='margin:8px 12px 0;border:1px solid #dbe4ec;border-radius:12px;background:#fff;overflow:hidden';
+  var bar=document.getElementById('clmBar');(bar||document.querySelector('header')).after(w);
+  var big=false,last=null;
+  function md(s){var m=String(s||'').match(/\d{4}-(\d{2})-(\d{2})/);return m?Number(m[1])+'月'+Number(m[2])+'日':'';}
+  function draw(){var r=last;if(!r||!r.photos||!r.photos.length){w.hidden=true;return;}
+    var p=r.photos[0],src='https://drive.google.com/thumbnail?id='+encodeURIComponent(p.id)+'&sz=w1200';
+    var t=(r.exact?'今日の弁当':'いちばん新しい弁当')+'（'+md(r.day)+'）';
+    w.hidden=false;
+    w.innerHTML=big
+      ?'<button type="button" style="display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#fff;padding:10px 14px;font-weight:700;font-size:16px;color:#10223a"><span>&#x1F371; '+t+'</span><span style="font-size:14px;color:#5a6b80">小さくする &#x25B2;</span></button><img src="'+src+'" alt="'+t+'の写真" style="display:block;width:100%;height:auto;background:#eee">'+(r.photos.length>1?'<div style="display:flex;gap:6px;padding:8px;overflow-x:auto">'+r.photos.slice(1).map(function(x){return '<a href="https://drive.google.com/file/d/'+encodeURIComponent(x.id)+'/view" target="_blank"><img src="https://drive.google.com/thumbnail?id='+encodeURIComponent(x.id)+'&sz=w300" alt="ほかの写真" style="width:88px;height:88px;object-fit:cover;border-radius:8px"></a>';}).join('')+'</div>':'')+'<div style="font-size:12px;color:#5a6b80;padding:6px 14px 10px">会社のインスタより（お客様にそのまま見せられます）</div>'
+      :'<button type="button" style="display:flex;gap:12px;align-items:center;width:100%;border:0;background:#fff;padding:8px 12px;text-align:left;color:#10223a"><img src="'+src.replace('w1200','w200')+'" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none;background:#eee"><span style="flex:1;font-weight:700;font-size:16px">&#x1F371; '+t+'<br><small style="font-weight:400;color:#5a6b80;font-size:13px">押すと大きく見られます</small></span><span style="font-size:14px;color:#5a6b80">&#x25BC;</span></button>';
+    w.querySelector('button').onclick=function(){big=!big;draw();};
+  }
+  function load(){var c=code();if(!c||!window.google||!google.script)return;
+    google.script.run.withSuccessHandler(function(r){last=r;draw();}).withFailureHandler(function(){}).bentoDay(c);}
+  setTimeout(load,1800);setInterval(load,30*60000);
+})();
+</script>
+<script>
 /* スマホを直接鳴らす通知のスイッチ（2026-12-07） */
 (function(){
   var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
