@@ -78,6 +78,9 @@ input[type=text],input[type=time],input[type=date],select,textarea{width:100%;fo
 .near{margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .near b{font-size:14px}.near .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.near .chips button{min-height:36px;font-size:13px;border-radius:99px;padding:2px 10px}
 .near .chips button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mv{display:flex;align-items:center;gap:8px;margin:-2px 0 8px 22px;padding:6px 10px;border-left:3px dashed var(--line);font-size:13px;color:var(--mute)}
+.mv.ok b{color:var(--acc)}.mv.ng{border-left-color:#b3261e;background:#fde2e1;color:#7a1712;border-radius:0 10px 10px 0}.mv.ng b{color:#b3261e}.mv.tight{border-left-color:var(--hot);background:var(--hot2);color:#7a3300;border-radius:0 10px 10px 0}
+.warn{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:14px}.warn.ng{background:#fde2e1;color:#7a1712}.warn.ok{background:var(--acc2);color:#145a39}.warn.tight{background:var(--hot2);color:#7a3300}
 .msg{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:10;display:none;max-width:90%}
 </style>
 </head>
@@ -105,6 +108,30 @@ const DIRS=['姫路の西の方','姫路の東の方','播磨の北の方','神�
 const COURSES=['姫路1','姫路2','たつの','加西','三田','小野','三木','丹波','加古川'];
 const YOMI={"姫路市": "ひめじし", "姫路市飾磨区": "ひめじししかまく", "姫路市網干区": "ひめじしあぼしく", "たつの市": "たつのし", "相生市": "あいおいし", "神崎郡": "かんざきぐん", "朝来市": "あさごし", "加西市": "かさいし", "多可郡": "たかぐん", "西脇市": "にしわきし", "加東市": "かとうし", "丹波市": "たんばし", "丹波篠山市": "たんばささやまし", "三田市": "さんだし", "高砂市": "たかさごし", "加古川市": "かこがわし", "加古郡": "かこぐん", "小野市": "おのし", "三木市": "みきし", "神戸市西区": "こうべしにしく", "神戸市北区": "こうべしきたく", "神戸市垂水区": "こうべしたるみく", "明石市": "あかしし", "姫路の西の方": "ひめじのにしのほう", "姫路の東の方": "ひめじのひがしのほう", "播磨の北の方": "はりまのきたのほう", "神戸の方": "こうべのほう", "三田・丹波の方": "さんだたんばのほう", "姫路1": "ひめじ", "姫路2": "ひめじ", "たつの": "たつの", "加西": "かさい", "三田": "さんだ", "小野": "おの", "三木": "みき", "丹波": "たんば", "加古川": "かこがわ"};
 let pick='mine',pq='';
+const POS={'グローリー 本社':[34.83,134.70],'デービー精工 姫路工場':[34.80,134.63],'山陽建設 姫路営業所':[34.79,134.66],'姫路市内 飛び込み（飾磨区）':[34.79,134.66],'ハリマ化成 加古川':[34.76,134.84],'東洋精機 たつの':[34.86,134.55],'営業会議（本社）':[34.908,134.744],'三田 ○○工業':[34.89,135.22],'丹波 △△製作所':[35.18,135.03],'西脇 □□紡績':[34.99,134.97],'小野 ××電機':[34.85,134.93],'三木 ◇◇金物':[34.80,134.99],'加古川 ☆☆化学':[34.76,134.84],'神戸市西区 ▽▽物流':[34.70,135.03],'本多さんに同行（姫路）':[34.83,134.69],'飾磨鉄工':[34.79,134.67],'網干物流センター':[34.78,134.58],'兵庫製紙 守衛':[34.80,134.70],'日興ダイカスト 第二工場':[34.92,134.84],'ライト内燃機':[34.77,134.83],'文化シヤッター':[34.88,135.22]};
+const ZPOS={'姫路市':[34.83,134.69],'姫路市飾磨区':[34.79,134.66],'姫路市網干区':[34.78,134.59],'たつの市':[34.86,134.55],'相生市':[34.80,134.47],'神崎郡':[34.97,134.73],'朝来市':[35.26,134.81],'加西市':[34.93,134.84],'多可郡':[35.05,134.92],'西脇市':[34.99,134.97],'加東市':[34.92,134.97],'丹波市':[35.18,135.03],'丹波篠山市':[35.07,135.22],'三田市':[34.89,135.22],'高砂市':[34.77,134.79],'加古川市':[34.76,134.84],'加古郡':[34.72,134.86],'小野市':[34.85,134.93],'三木市':[34.80,134.99],'神戸市西区':[34.70,135.03],'神戸市北区':[34.83,135.15],'神戸市垂水区':[34.63,135.05],'明石市':[34.65,134.99],'姫路の西の方':[34.80,134.58],'姫路の東の方':[34.78,134.75],'播磨の北の方':[34.98,134.85],'神戸の方':[34.70,135.05],'三田・丹波の方':[34.98,135.15],'姫路1':[34.83,134.69],'姫路2':[34.80,134.70],'たつの':[34.86,134.55],'加西':[34.93,134.84],'三田':[34.89,135.22],'小野':[34.85,134.93],'三木':[34.80,134.99],'丹波':[35.18,135.03],'加古川':[34.76,134.84]};
+const posOf=e=>{if(POS[e.place])return POS[e.place];const z=String(e.zone||'').replace(/^c:/,'');if(ZPOS[z])return ZPOS[z];const c=CUST.find(r=>r[0]===e.place);if(c&&ZPOS[c[2]])return ZPOS[c[2]];const m=Object.values(MINE).flat().find(r=>r[0]===e.place);return m&&ZPOS[m[2]]||null};
+/* 道のり：見本は直線距離×1.3を、一般道の平均時速35キロで割って、駐車・歩きに5分足す（本番はグーグルの地図の道のりの時間） */
+function trip(a,b){const A=posOf(a),B=posOf(b);if(!A||!B)return null;const R=6371,r=x=>x*Math.PI/180,dl=r(B[0]-A[0]),dg=r(B[1]-A[1]),h=Math.sin(dl/2)**2+Math.cos(r(A[0]))*Math.cos(r(B[0]))*Math.sin(dg/2)**2,km=2*R*Math.asin(Math.sqrt(h))*1.3;return{km:Math.round(km*10)/10,min:Math.round(km/35*60)+5}}
+const STAY={'新規訪問':30,'今のお客さん':30,'クレーム対応':45,'試食・見本':30,'会議・事務':60};
+const stayOf=e=>Number(e.stay)||STAY[e.kind]||30;
+const toM=t=>{const p=String(t).split(':');return p[0]*60+Number(p[1])},toT=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const hm=m=>m>=60?Math.floor(m/60)+'時間'+(m%60?m%60+'分':''):m+'分';
+/* 前の予定から次の予定へ：前の予定が終わる時間＋移動で、何時に着くか */
+function gap(a,b){const t=trip(a,b);if(!t)return null;const out=toM(a.t)+stayOf(a),arr=out+t.min,late=arr-toM(b.t);return{t,out,arr,late,cls:late>0?'ng':late>-10?'tight':'ok'}}
+function gapHtml(a,b){const g=gap(a,b);if(!g)return `<div class="mv">移動：場所が分からないので計算できません</div>`;
+ const head=`🚗 約${hm(g.t.min)}（${g.t.km}キロ）`;
+ if(g.cls==='ng')return `<div class="mv ng"><span>${head}<br><b>間に合いません。</b>${esc(a.t)}からの予定が${toT(g.out)}に終わって出ると、着くのは${toT(g.arr)}（${hm(g.late)}おくれ）</span></div>`;
+ if(g.cls==='tight')return `<div class="mv tight"><span>${head}<br><b>ぎりぎりです。</b>着くのは${toT(g.arr)}（余裕${hm(-g.late)}）</span></div>`;
+ return `<div class="mv ok"><span>${head}　<b>間に合います</b>（着くのは${toT(g.arr)}）</span></div>`;}
+/* 入れる前の確かめ：同じ日の前後の予定と比べる */
+function checkNew(e){if(!e.place||!e.t)return '';const l=evOf(me,e.day).filter(x=>x.id!==e.id),prev=l.filter(x=>x.t<=e.t).pop(),next=l.find(x=>x.t>e.t),msgs=[];let worst='ok';
+ if(!posOf(e))return `<div class="warn tight">この行き先は場所が分からないので、移動の時間を計算できません。</div>`;
+ if(prev){const g=gap(prev,e);if(g){msgs.push(`${prev.t}の「${prev.place}」から約${hm(g.t.min)}。${toT(g.out)}に出て${toT(g.arr)}に着く${g.late>0?`ので<b>${hm(g.late)}おくれます</b>`:'ので間に合います'}`);if(g.cls==='ng')worst='ng';else if(g.cls==='tight'&&worst==='ok')worst='tight'}}
+ if(next){const g=gap(e,next);if(g){msgs.push(`ここを${toT(g.out)}に出ると、次の${next.t}「${next.place}」には${toT(g.arr)}に着く${g.late>0?`ので<b>${hm(g.late)}おくれます</b>`:'ので間に合います'}`);if(g.cls==='ng')worst='ng';else if(g.cls==='tight'&&worst==='ok')worst='tight'}}
+ if(!msgs.length)return '';
+ let fix='';if(worst==='ng'&&prev){const g=gap(prev,e);if(g&&g.late>0)fix=`<br>→ ${toT(Math.ceil(g.arr/5)*5)}以降にすると間に合います`}
+ return `<div class="warn ${worst}">${worst==='ng'?'⚠ このままだと無理があります<br>':''}${msgs.join('<br>')}${fix}</div>`;}
 const kc=k=>(KINDS.find(x=>x[0]===k)||['','k5'])[1];
 const DOW='日月火水木金土';
 const pad=n=>String(n).padStart(2,'0');
@@ -122,10 +149,12 @@ function seed(){
  P('本多',0,'09:30','グローリー 本社','今のお客さん','12月の献立を持っていく','次の訪問予定日','09:41');
  P('本多',0,'11:00','デービー精工 姫路工場','クレーム対応','12/8の異物のおわび','', '11:05');
  P('本多',0,'14:00','山陽建設 姫路営業所','新規訪問','見積もりを出す（見込みA）','次の訪問予定日','');
- P('本多',1,'10:00','姫路市内 飛び込み（飾磨区）','新規訪問','5件まわる','','');
- P('本多',1,'15:00','ハリマ化成 加古川','試食・見本','試食10食','','');
+ const ti=Math.min(5,(new Date().getDay()+6)%7),tj=ti===1?2:1;
+ P('本多',ti,'10:00','姫路市内 飛び込み（飾磨区）','新規訪問','5件まわる','','');
+ P('本多',ti,'13:00','東洋精機 たつの','今のお客さん','消費税1%の案内','','');
+ P('本多',ti,'13:40','ハリマ化成 加古川','試食・見本','試食10食','','');
  P('本多',2,'09:00','営業会議（本社）','会議・事務','','','');
- P('本多',3,'13:30','東洋精機 たつの','今のお客さん','消費税1%の案内','ミッション期限','');
+ P('本多',tj===ti?4:3,'13:30','グローリー 本社','今のお客さん','献立の説明','ミッション期限','');
  P('安藤',0,'10:00','三田 ○○工業','新規訪問','担当者と初めて会う','', '10:20');
  P('安藤',0,'13:00','丹波 △△製作所','今のお客さん','値上げの説明','ミッション期限','');
  P('安藤',2,'09:00','営業会議（本社）','会議・事務','','','');
@@ -138,9 +167,9 @@ function seed(){
  P('星川',2,'09:00','営業会議（本社）','会議・事務','','','');
  P('星川',2,'13:00','本多さんに同行（姫路）','新規訪問','新人の同行','','');
  return E;}
-let EV;try{EV=JSON.parse(localStorage.getItem('yotei_v1')||'null')}catch(_){}
+let EV;try{EV=JSON.parse(localStorage.getItem('yotei_v2')||'null')}catch(_){}
 if(!Array.isArray(EV))EV=seed();
-const save=()=>{try{localStorage.setItem('yotei_v1',JSON.stringify(EV))}catch(_){}};
+const save=()=>{try{localStorage.setItem('yotei_v2',JSON.stringify(EV))}catch(_){}};
 const evOf=(who,d)=>EV.filter(e=>e.who===who&&e.day===d).sort((a,b)=>a.t<b.t?-1:1);
 function resOf(e){if(e.done)return `<span class="res r-ok">行った ${esc(e.done)}</span>`;if(e.kind==='会議・事務')return '';
  if(e.day<TODAY||(e.day===TODAY&&e.t<nowHM()))return `<span class="res r-late">記録なし</span>`;return `<span class="res r-no">これから</span>`;}
@@ -151,7 +180,7 @@ function weekBar(who){let h=`<div class="wk"><button data-wk="-1" aria-label="�
  return h+'</div>';}
 function evList(who,d,edit){const l=evOf(who,d);
  if(!l.length)return `<div class="empty">${edit?'この日の予定はまだありません。<br>下の「予定を足す」から入れてください。':'この日の予定は入っていません'}</div>`;
- return l.map(e=>`<div class="ev"><time>${esc(e.t)}</time><div class="t"><span class="tag ${kc(e.kind)}">${esc(e.kind)}</span>${e.auto?`<span class="auto">自動：${esc(e.auto)}</span>`:''}<br>${esc(e.place)}${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${resOf(e)}${edit?`<button data-ed="${e.id}" style="min-height:34px;padding:2px 10px;font-size:13px">直す</button>`:''}</div></div>`).join('');}
+ return l.map((e,i)=>(i?gapHtml(l[i-1],e):'')+`<div class="ev"><time>${esc(e.t)}</time><div class="t"><span class="tag ${kc(e.kind)}">${esc(e.kind)}</span>${e.auto?`<span class="auto">自動：${esc(e.auto)}</span>`:''}<br>${esc(e.place)}<small>${esc(e.t)}〜${toT(toM(e.t)+stayOf(e))}（${hm(stayOf(e))}）</small>${e.memo?`<small>${esc(e.memo)}</small>`:''}</div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${resOf(e)}${edit?`<button data-ed="${e.id}" style="min-height:34px;padding:2px 10px;font-size:13px">直す</button>`:''}</div></div>`).join('');}
 function meView(){const dd=new Date(day);
  return `<div class="who">${PEOPLE.map(p=>`<button data-me="${p}" aria-pressed="${me===p}">${p}さん</button>`).join('')}</div><p style="margin:-4px 0 10px;font-size:13px;color:var(--mute)">試作なので、だれの画面でも見られます（本番は自分の分だけ）</p>
  ${weekBar(me)}<h2>${md(day)}（${DOW[dd.getDay()]}）の予定</h2>${evList(me,day,true)}
@@ -166,7 +195,7 @@ function bossView(){const days=[...Array(6)].map((_,i)=>ymd(add(wk,i)));
  const plan=todayAll.reduce((a,l)=>a+l.length,0),done=todayAll.reduce((a,l)=>a+l.filter(e=>e.done).length,0),none=PEOPLE.filter((p,i)=>!evOf(p,TODAY).length).length;
  let h=`<div class="sum"><div><b>${plan}</b><small>今日の訪問予定</small></div><div><b>${done}</b><small>行った</small></div><div><b style="color:${none?'#b3261e':'inherit'}">${none}人</b><small>今日の予定なし</small></div></div>
  <h2>今日のようす</h2>${PEOPLE.map((p,i)=>{const l=todayAll[i],ok=l.filter(e=>e.done).length,nx=evOf(p,TODAY).find(e=>!e.done&&e.t>=nowHM());
-  return `<div class="now"><div class="h"><span>${p}さん</span><span>${l.length?`${ok}/${l.length}件`:'<span style="color:#b3261e">予定なし</span>'}</span></div><div class="bar"><i style="width:${l.length?Math.round(ok/l.length*100):0}%"></i></div><small>${nx?`次：${esc(nx.t)} ${esc(nx.place)}`:l.length?'今日の予定は終わり':'予定を入れるよう声をかけてください'}</small></div>`}).join('')}
+  return `<div class="now"><div class="h"><span>${p}さん</span><span>${l.length?`${ok}/${l.length}件`:'<span style="color:#b3261e">予定なし</span>'}</span></div><div class="bar"><i style="width:${l.length?Math.round(ok/l.length*100):0}%"></i></div><small>${nx?`次：${esc(nx.t)} ${esc(nx.place)}`:l.length?'今日の予定は終わり':'予定を入れるよう声をかけてください'}</small>${(()=>{const a=evOf(p,TODAY);const n=a.filter((e,j)=>j&&(gap(a[j-1],e)||{}).cls==='ng').length;return n?`<br><small style="color:#b3261e;font-weight:700">⚠ 移動に無理がある予定が${n}か所あります</small>`:''})()}</div>`}).join('')}
  <h2 style="margin-top:18px">週の予定と行ったか</h2>${weekBar(PEOPLE[0]).replace(/<div class="days">[\s\S]*$/,'')}
  <table class="grid"><thead><tr><th>名前</th>${days.map(d=>`<th>${DOW[new Date(d).getDay()]}<br>${md(d)}</th>`).join('')}</tr></thead><tbody>
  ${PEOPLE.map(p=>`<tr><td>${p}</td>${days.map(d=>{const [c,a,b]=cellCls(p,d);return `<td><button class="cell ${c}" data-bw="${p}" data-bd="${d}" aria-label="${p}さん ${md(d)}">${a}<small>${b}</small></button></td>`}).join('')}</tr>`).join('')}</tbody></table>
@@ -197,6 +226,8 @@ function sheetView(){const e=f;
  <div class="row2"><div><label for="fd">日にち</label><input type="date" id="fd" value="${esc(e.day)}"></div><div><label for="ft">時間</label><input type="time" id="ft" value="${esc(e.t)}"></div></div>
  <label>何をしに</label><div class="seg">${KINDS.map(k=>`<button data-k="${k[0]}" aria-pressed="${e.kind===k[0]}">${k[0]}</button>`).join('')}</div>
  <label>行き先</label>${e.place&&!e.free?`<div class="chosen"><div>${esc(e.place)}<small>${esc(e.sub||'')}</small></div><button data-repick>選び直す</button></div>${nearView(e)}`:placePicker(e)}
+ <label>そこにいる時間</label><div class="seg">${[15,30,45,60,90,120].map(m=>`<button data-st="${m}" aria-pressed="${stayOf(e)===m}">${hm(m)}</button>`).join('')}</div>
+ <div id="chk">${checkNew(e)}</div>
  <label for="fm">メモ（なくてもよい）</label><input type="text" id="fm" value="${esc(e.memo)}" placeholder="例：見積もりを出す">
  <button class="go" data-ok>${e.id?'直す':'入れる'}</button>${e.id?'<button class="ghost" data-del style="color:#b3261e">この予定を消す</button>':''}<button class="ghost" data-cancel>やめる</button></div></div>`;}
 function draw(){document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -215,7 +246,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(t.nr){grab();const m=String(f.memo||''),n=t.nr;f.memo=m.includes(n)?m.split('・').filter(x=>x&&x!==n).join('・'):(m?m+'・':'')+n;draw();return}
  if('repick' in t){grab();f.place='';f.sub='';f.zone='';pq='';draw();return}
  if(t.ed){const x=EV.find(y=>y.id===t.ed);f=Object.assign({},x);pq='';sheet=1;draw();return}
- if(t.k){grab();f.kind=t.k;draw();return}
+ if(t.k){grab();f.kind=t.k;if(!f.stayset)f.stay=STAY[t.k];draw();return}
+ if(t.st){grab();f.stay=Number(t.st);f.stayset=1;draw();return}
  if('cancel' in t||'close' in t){sheet=null;draw();return}
  if('del' in t){EV=EV.filter(x=>x.id!==f.id);save();sheet=null;toast('消しました');draw();return}
  if('ok' in t){grab();if(!f.kind){toast('何をしにを選んでください');return}if(!String(f.place||'').trim()){toast('行き先を選んでください');return}
@@ -224,6 +256,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(t.bw){bossWho=t.bw;bossDay=t.bd;draw();setTimeout(()=>{const x=$('bd');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},30);return}
  if('bsend' in t){const v=($('bc')||{}).value||'';if(!v.trim()){toast('書く内容を入れてください');return}toast(bossWho+'さんに送りました（試作なので実際には送っていません）');$('bc').value='';return}
 });
+document.addEventListener('change',e=>{if(e.target.id==='ft'||e.target.id==='fd'){grab();const c=$('chk');if(c)c.innerHTML=checkNew(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='pq'){pq=e.target.value;const b=$('pl');if(b)b.innerHTML=plHtml(placeList())}});
 draw();
 }
