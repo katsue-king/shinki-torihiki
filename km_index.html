@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勝ち負けボード</title>
+<meta name="claude:search" content="営業の「取った・取られた」を記録して、だれがどの競合からお客さんを取り、どこへ取られたかを一目で見る業務アプリ。担当×相手の早見表、月ごとの推移グラフ、相手ごとの勝ち負け、解約の理由をまとめる。見本の弁当屋（架空）のデータで試せる。">
+<style>
+:root{--ink:#16202b;--mute:#5d6b79;--line:#dbe1e8;--bg:#eef1f5;--in:#17795a;--out:#c0392b;--net:#1d5fbf;--acc:#16202b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:18px;line-height:1.5}
+header{background:var(--acc);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .logo{font-weight:900;font-size:20px;letter-spacing:.02em}
+header .co{font-size:15px;opacity:.85}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:15px;padding:8px 12px;border-radius:999px}
+.demo{background:#fff6d6;color:#6b5200;font-size:14px;padding:8px 16px;text-align:center}
+main{max-width:1120px;margin:0 auto;padding:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 8px}
+label{display:block;font-size:15px;color:var(--mute);margin:10px 0 6px}
+input,select,textarea{font:inherit;font-size:20px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--net)}
+button{font:inherit;font-size:18px;padding:12px 18px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.main{background:var(--net);border-color:var(--net);color:#fff;font-weight:700}
+button.in{background:var(--in);border-color:var(--in);color:#fff;font-weight:800}
+button.out{background:var(--out);border-color:var(--out);color:#fff;font-weight:800}
+button.wide{width:100%;padding:16px;font-size:21px}
+button.link{border:none;background:none;color:var(--net);text-decoration:underline;padding:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left;padding:12px 16px;font-size:18px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{font-size:15px;color:var(--mute)}
+.err{color:var(--out);font-weight:700;margin-top:8px}
+.ok{color:var(--in);font-weight:700}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big2 button{padding:22px 10px;font-size:22px;border-radius:16px}
+.big2 small{display:block;font-size:14px;font-weight:400;opacity:.9;margin-top:4px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.k{border:2px solid var(--line);border-radius:14px;padding:12px}
+.k b{display:block;font-size:14px}
+.k .v{font-size:28px;font-weight:900;line-height:1.2}
+.k .s{font-size:14px;color:var(--mute)}
+.k.in{border-color:var(--in)}.k.in b{color:var(--in)}
+.k.out{border-color:var(--out)}.k.out b{color:var(--out)}
+.k.net{border-color:var(--net)}.k.net b{color:var(--net)}
+.p{color:var(--in);font-weight:800}.m{color:var(--out);font-weight:800}
+.goal{margin-top:12px}
+.bar{height:14px;background:#e9edf2;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--net);border-radius:999px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{padding:10px 14px;font-size:16px}
+.tabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.flt{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end}
+.flt label{margin:0 0 4px}
+.flt select{font-size:17px;padding:10px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f5f7fa;font-size:14px;color:var(--mute)}
+td.l,th.l{text-align:left}
+tr.sum td{font-weight:800;background:#fafbfc}
+.x th{text-align:center}.x th.l{text-align:left}
+.x td.l,.x th.l{position:sticky;left:0;background:#fff;z-index:1;box-shadow:2px 0 0 var(--line)}
+.x th.l{background:#f5f7fa}.x tr.sum td.l{background:#fafbfc}
+.x td.c{cursor:pointer;text-align:center;min-width:5.6em;border:2px solid #fff;border-radius:10px}
+.x td.c small{display:block;font-size:13px;opacity:.9}
+.x td.z{text-align:center;color:#c7cfd8}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;display:flex;gap:10px;align-items:flex-start}
+.item .tag{font-size:14px;font-weight:800;color:#fff;border-radius:8px;padding:2px 8px;flex:none}
+.item .tag.in{background:var(--in)}.item .tag.out{background:var(--out)}
+.item .b{flex:1}.item .t{font-weight:800}.item .d{font-size:15px;color:var(--mute)}
+.pin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:360px;margin:12px auto}
+.pin button{font-size:28px;padding:16px 0;font-weight:800}
+.dots{text-align:center;font-size:34px;letter-spacing:.3em;min-height:48px}
+.step{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:2px 10px;font-size:14px;margin-bottom:6px}
+.qty{display:flex;gap:8px;align-items:center}
+.qty button{flex:none;width:64px;font-size:28px;padding:8px 0}
+.qty input{text-align:center;font-size:28px;font-weight:800}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:14px 20px;border-radius:14px;font-size:18px;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+svg text{font-family:inherit}
+@media (max-width:640px){
+ body{font-size:17px}main{padding:10px}section{padding:12px;border-radius:14px}
+ .kpi{gap:6px}.k{padding:8px 6px}.k .v{font-size:19px}.k b{font-size:13px}.k .s{font-size:12px}
+ .flt{grid-template-columns:1fr 1fr}
+ .tabs button{flex:1 1 30%;padding:10px 4px;font-size:15px}
+}
+@media print{header,.demo,.tabs,.flt,button{display:none!important}body{background:#fff}section{border:none}}
+</style>
+</head>
+<body>
+<header><span class="logo">勝ち負けボード</span><span class="co" id="co"></span><span class="sp"></span><span id="hb"></span></header>
+<div class="demo" id="demo" hidden>試し版です。入れた内容はこの端末の中だけに保存され、ほかの人には見えません。</div>
+<main id="app"><section><p class="hint">読み込み中…</p></section></main>
+<script>
+/* ===== 勝ち負けボード：中心の決まり（画面とサーバーで同じものを使う） =====
+ * db = { settings:{会社名,単位,原価率,目標,業種}, staff:[{名前,暗証番号,管理者}], rivals:[名前], reasons:[名前], records:[{ID,種類,日付,担当,得意先,相手,単価,数量,理由,メモ,登録日時,登録者}] }
+ * req = { op, pin, data }  返り値 = { result, changed } */
+var KM_PRESETS = {
+  '弁当・給食の配達': { 単位: '食', 原価率: 40, 理由: ['味・献立に飽きた', '値段が高い', '他社が安い', '配達の時間・ミス', '人が減った・やめた', '会社の移転・閉鎖', 'その他'], 相手: ['自分で用意（自弁）', '社員食堂', 'コンビニ・店'] },
+  'ルート営業（おしぼり・水・リネンなど）': { 単位: '件', 原価率: 50, 理由: ['値段が高い', '他社が安い', 'サービス・対応の不満', '使う量が減った', '会社の移転・閉鎖', 'その他'], 相手: ['使わなくなった'] },
+  '営業のいる会社（ほか）': { 単位: '件', 原価率: 50, 理由: ['値段が高い', '他社に乗りかえ', '対応の不満', '必要なくなった', '会社の移転・閉鎖', 'その他'], 相手: ['使わなくなった'] }
+};
+function kmCore(db, req) {
+  var op = req.op, d = req.data || {}, changed = false;
+  var nowStr = function () { var t = new Date(Date.now() + 9 * 3600000); return t.toISOString().slice(0, 16).replace('T', ' '); };
+  var clean = function (v, n) { v = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n || 60); return /^[=+\-@]/.test(v) ? "'" + v : v; };
+  var num = function (v) { var x = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return isFinite(x) ? x : 0; };
+  var day = function (v) { var m = String(v || '').match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/); return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : ''; };
+  if (!db.staff.length) {
+    if (op === 'state') return { result: { setup: true, presets: Object.keys(KM_PRESETS) } };
+    if (op !== 'setup') throw new Error('はじめの設定がまだです');
+    var name = clean(d.管理者, 20), pin = String(d.暗証番号 || '').replace(/\D/g, '');
+    if (!clean(d.会社名, 40)) throw new Error('会社名を入れてください');
+    if (!name) throw new Error('管理者の名前を入れてください');
+    if (pin.length < 4) throw new Error('暗証番号は4けた以上の数字にしてください');
+    var pr = KM_PRESETS[d.業種] || KM_PRESETS['営業のいる会社（ほか）'];
+    db.settings = { 会社名: clean(d.会社名, 40), 業種: d.業種 || '', 単位: pr.単位, 原価率: pr.原価率, 目標: 0 };
+    db.staff = [{ 名前: name, 暗証番号: pin, 管理者: true }];
+    db.reasons = pr.理由.slice(); db.rivals = pr.相手.slice();
+    return { result: { ok: true }, changed: true };
+  }
+  var me = null;
+  db.staff.forEach(function (s) { if (String(s.暗証番号) === String(req.pin || '').replace(/\D/g, '') && String(req.pin || '').length >= 4) me = s; });
+  if (!me) throw new Error('暗証番号がちがいます');
+  var admin = !!me.管理者;
+  var mine = function (r) { return admin || r.担当 === me.名前; };
+  if (op === 'state') {
+    return { result: {
+      me: { 名前: me.名前, 管理者: admin }, settings: db.settings, rivals: db.rivals, reasons: db.reasons,
+      staff: admin ? db.staff.map(function (s) { return { 名前: s.名前, 管理者: !!s.管理者, 暗証番号: s.暗証番号 }; }) : [{ 名前: me.名前 }],
+      records: db.records.filter(mine)
+    } };
+  }
+  if (op === 'save') {
+    var rec = {
+      ID: d.ID || ('R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      種類: d.種類 === 'アウト' ? 'アウト' : 'イン', 日付: day(d.日付), 担当: admin ? clean(d.担当, 20) : me.名前,
+      得意先: clean(d.得意先, 50), 相手: clean(d.相手, 30) || '不明', 単価: num(d.単価), 数量: num(d.数量),
+      理由: clean(d.理由, 30), メモ: clean(d.メモ, 200), 登録日時: nowStr(), 登録者: me.名前
+    };
+    if (!rec.日付) throw new Error('日付を入れてください');
+    if (!rec.得意先) throw new Error('得意先の名前を入れてください');
+    if (!(rec.数量 > 0)) throw new Error('数を入れてください');
+    if (!rec.担当) rec.担当 = me.名前;
+    var i = -1; db.records.forEach(function (r, k) { if (r.ID === rec.ID) i = k; });
+    if (i >= 0) { if (!mine(db.records[i])) throw new Error('この記録は直せません'); db.records[i] = rec; } else db.records.push(rec);
+    if (rec.相手 && db.rivals.indexOf(rec.相手) < 0 && rec.相手 !== '不明' && rec.相手 !== 'なし') db.rivals.push(rec.相手);
+    return { result: rec, changed: true };
+  }
+  if (op === 'del') {
+    var j = -1; db.records.forEach(function (r, k) { if (r.ID === d.ID) j = k; });
+    if (j < 0) throw new Error('見つかりません');
+    if (!mine(db.records[j])) throw new Error('この記録は消せません');
+    db.records.splice(j, 1);
+    return { result: { ok: true }, changed: true };
+  }
+  if (!admin) throw new Error('管理者だけができます');
+  if (op === 'settings') {
+    var s = d.settings || {};
+    db.settings = { 会社名: clean(s.会社名, 40) || db.settings.会社名, 業種: db.settings.業種 || '', 単位: clean(s.単位, 4) || db.settings.単位, 原価率: Math.max(0, Math.min(100, num(s.原価率))), 目標: Math.max(0, num(s.目標)) };
+    if (d.staff) {
+      var st = d.staff.map(function (x) { return { 名前: clean(x.名前, 20), 暗証番号: String(x.暗証番号 || '').replace(/\D/g, ''), 管理者: !!x.管理者 }; }).filter(function (x) { return x.名前; });
+      st.forEach(function (x) { if (x.暗証番号.length < 4) throw new Error(x.名前 + ' さんの暗証番号は4けた以上の数字にしてください'); });
+      var pins = {}; st.forEach(function (x) { if (pins[x.暗証番号]) throw new Error('同じ暗証番号の人がいます（' + x.名前 + '）'); pins[x.暗証番号] = 1; });
+      if (!st.some(function (x) { return x.管理者; })) throw new Error('管理者を1人以上にしてください');
+      db.staff = st;
+    }
+    if (d.rivals) db.rivals = d.rivals.map(function (x) { return clean(x, 30); }).filter(Boolean);
+    if (d.reasons) db.reasons = d.reasons.map(function (x) { return clean(x, 30); }).filter(Boolean);
+    return { result: { ok: true }, changed: true };
+  }
+  if (op === 'import') {
+    var n = 0, seq = 0, skip = 0, have = {};
+    db.records.forEach(function (r) { have[r.種類 + '|' + r.日付 + '|' + r.得意先] = 1; });
+    (d.rows || []).forEach(function (x) {
+      var r = { ID: 'R' + Date.now().toString(36) + (seq++) + Math.random().toString(36).slice(2, 5), 種類: x.種類 === 'アウト' ? 'アウト' : 'イン', 日付: day(x.日付), 担当: clean(x.担当, 20) || '不明', 得意先: clean(x.得意先, 50), 相手: clean(x.相手, 30) || '不明', 単価: num(x.単価), 数量: num(x.数量), 理由: clean(x.理由, 30), メモ: clean(x.メモ, 200), 登録日時: nowStr(), 登録者: me.名前 + '（取り込み）' };
+      if (!r.日付 || !r.得意先 || !(r.数量 > 0)) { skip++; return; }
+      var k = r.種類 + '|' + r.日付 + '|' + r.得意先; if (have[k]) { skip++; return; } have[k] = 1;
+      db.records.push(r); n++;
+      if (r.相手 && db.rivals.indexOf(r.相手) < 0 && r.相手 !== '不明' && r.相手 !== 'なし') db.rivals.push(r.相手);
+    });
+    return { result: { 件数: n, 飛ばした: skip }, changed: n > 0 };
+  }
+  throw new Error('使えない操作です');
+}
+
+const GAS=!!(window.google&&google.script&&google.script.run);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Math.round(n||0).toLocaleString('ja-JP');
+const yen=n=>'¥'+num(n);
+const man=n=>Math.abs(n)>=10000?'¥'+(Math.round(n/1000)/10).toLocaleString('ja-JP')+'万':yen(n);
+const sg=(n,f)=>n>0?'<span class="p">+'+f(n)+'</span>':n<0?'<span class="m">−'+f(-n)+'</span>':f(0);
+const today=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const ym=d=>String(d||'').slice(0,7);
+const ymJa=s=>s?Number(s.slice(0,4))+'年'+Number(s.slice(5,7))+'月':'';
+let PIN='',S=null,F={from:'',to:'',tanto:'',rival:''},TAB='cross',VIEW='home';
+function twice(b,msg,go){if(b.dataset.armed){go();return}b.dataset.armed='1';const t=b.textContent;b.textContent=msg;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t}},4000)}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
+/* ---- データの出し入れ（本番＝会社のスプレッドシート／試し版＝この端末） ---- */
+const DKEY='kachimake-demo-db';
+function demoLoad(){try{return JSON.parse(localStorage.getItem(DKEY))||{settings:{},staff:[],rivals:[],reasons:[],records:[]}}catch(e){return{settings:{},staff:[],rivals:[],reasons:[],records:[]}}}
+function demoSave(db){try{localStorage.setItem(DKEY,JSON.stringify(db))}catch(e){}}
+function api(op,data){return new Promise((ok,ng)=>{const req={op,pin:PIN,data};
+ if(GAS){google.script.run.withSuccessHandler(ok).withFailureHandler(e=>ng(new Error(e&&e.message||e))).api(req);return}
+ try{const db=demoLoad();const r=kmCore(db,req);if(r.changed)demoSave(db);ok(JSON.parse(JSON.stringify(r.result)))}catch(e){ng(e)}})}
+/* ---- 見本の会社（架空） ---- */
+function sampleDb(){
+ const st=[{名前:'山本',暗証番号:'1111',管理者:true},{名前:'佐々木',暗証番号:'2222',管理者:false},{名前:'中村',暗証番号:'3333',管理者:false},{名前:'小林',暗証番号:'4444',管理者:false}];
+ const rv=['さくら弁当','みどり給食','あおば食品','ひかり屋','自分で用意（自弁）','社員食堂'];
+ const rs=KM_PRESETS['弁当・給食の配達'].理由;
+ const rec=[];let s=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+ const co=['北浜工業','南町製作所','東部運輸','西山精機','青葉建設','若葉化学','港倉庫','丘の上病院','中央印刷','川辺食品','緑化サービス','新町電機','朝日物流','光機械','大和製缶','松原工業','白鳥紙工','高台ホーム','共栄産業','三和鉄工','日の出ゴム','山手学園','港南金属','清水テック'];
+ const months=['2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
+ const pickR=w=>{let t=rnd()*w.reduce((a,b)=>a+b[1],0);for(const [k,v] of w){if((t-=v)<0)return k}return w[0][0]};
+ let ci=0;
+ months.forEach((m,mi)=>{
+  const nIn=3+Math.floor(rnd()*3),nOut=1+Math.floor(rnd()*2);
+  for(let i=0;i<nIn;i++){const t=pickR([['佐々木',5],['中村',3],['小林',2]]);const r=t==='佐々木'?pickR([['さくら弁当',6],['みどり給食',2],['自分で用意（自弁）',2]]):t==='中村'?pickR([['あおば食品',5],['ひかり屋',2],['社員食堂',1]]):pickR([['みどり給食',3],['さくら弁当',1],['ひかり屋',2]]);
+   rec.push({ID:'S'+m+'i'+i,種類:'イン',日付:m+'-'+String(3+Math.floor(rnd()*24)).padStart(2,'0'),担当:t,得意先:co[ci++%co.length]+(ci>co.length?'（2）':''),相手:r,単価:[450,480,500,520][Math.floor(rnd()*4)],数量:[3,5,8,10,12,20,30][Math.floor(rnd()*7)],理由:'',メモ:'',登録日時:'',登録者:'見本'})}
+  for(let i=0;i<nOut;i++){const t=pickR([['佐々木',2],['中村',2],['小林',3]]);const r=pickR([['みどり給食',4],['あおば食品',2],['不明',1],['なし',1]]);
+   rec.push({ID:'S'+m+'o'+i,種類:'アウト',日付:m+'-'+String(3+Math.floor(rnd()*24)).padStart(2,'0'),担当:t,得意先:co[(ci++)%co.length]+'（解約）',相手:r,単価:[450,500][Math.floor(rnd()*2)],数量:[2,4,6,15][Math.floor(rnd()*4)],理由:rs[Math.floor(rnd()*rs.length)],メモ:'',登録日時:'',登録者:'見本'})}
+ });
+ return {settings:{会社名:'見本の弁当屋（架空）',業種:'弁当・給食の配達',単位:'食',原価率:40,目標:60},staff:st,rivals:rv,reasons:rs.slice(),records:rec};
+}
+/* ---- はじめ ---- */
+function start(){
+ if(!GAS)$('demo').hidden=false;
+ api('state').then(r=>{if(r.setup)return setup(r.presets);login('')}).catch(e=>{if(/暗証番号/.test(e.message))login('');else fail(e)});
+}
+function fail(e){$('app').innerHTML=`<section><p class="err">${esc(e.message||e)}</p><button onclick="location.reload()">もう一度</button></section>`}
+function setup(presets){
+ $('hb').innerHTML='';
+ let h=`<section><h2>はじめの設定（1回だけ）</h2><p class="hint">3つ入れるだけで使い始められます。あとからいつでも変えられます。</p>
+  <span class="step">1</span><label for="sCo">会社名</label><input id="sCo" maxlength="40" placeholder="例：○○弁当株式会社">
+  <span class="step">2</span><label>仕事の種類（数え方・解約の理由の見本が入ります）</label><div class="chips" id="sKind">${presets.map((p,i)=>`<button data-k="${esc(p)}" aria-pressed="${i===0}">${esc(p)}</button>`).join('')}</div>
+  <span class="step">3</span><label for="sName">管理者のお名前</label><input id="sName" maxlength="20" placeholder="例：山田">
+  <label for="sPin">管理者の暗証番号（4けた以上の数字）</label><input id="sPin" inputmode="numeric" autocomplete="new-password" type="password" maxlength="8">
+  <p style="margin-top:16px"><button class="main wide" id="sGo">はじめる</button></p><p id="sErr" class="err"></p></section>`;
+ if(!GAS)h+=`<section><h2>まずは見本で試す</h2><p class="hint">架空の弁当屋の半年分の記録が入った状態で、どんな画面か試せます（管理者の暗証番号 1111、営業の佐々木さん 2222）。</p><button class="wide" id="sDemo">見本の会社で試す</button></section>`;
+ $('app').innerHTML=h;
+ let kind=presets[0];
+ document.querySelectorAll('#sKind button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('#sKind button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ $('sGo').onclick=()=>{api('setup',{会社名:$('sCo').value,業種:kind,管理者:$('sName').value,暗証番号:$('sPin').value}).then(()=>{PIN=$('sPin').value;load()}).catch(e=>$('sErr').textContent=e.message)};
+ if($('sDemo'))$('sDemo').onclick=()=>{demoSave(sampleDb());PIN='1111';load()};
+}
+function login(msg){
+ $('hb').innerHTML='';let p='';
+ $('app').innerHTML=`<section><h2 style="text-align:center">暗証番号を入れてください</h2><div class="dots" id="dots"></div>
+  <div class="pin">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="c" style="font-size:18px">消す</button><button data-n="0">0</button><button data-n="ok" class="main" style="font-size:20px">入る</button></div>
+  <p class="err" id="lErr" style="text-align:center">${esc(msg)}</p>${GAS?'':'<p class="hint" style="text-align:center">試し版：見本の管理者は 1111、営業の佐々木さんは 2222<br><button class="link" id="lReset">最初からやり直す（この端末の試しの記録を消す）</button></p>'}</section>`;
+ const show=()=>$('dots').textContent='●'.repeat(p.length)||' ';
+ document.querySelectorAll('.pin button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(n==='c')p=p.slice(0,-1);else if(n==='ok'){PIN=p;load()}else if(p.length<8)p+=n;show()});
+ if($('lReset'))$('lReset').onclick=e=>twice(e.target,'もう一度押すと消えます',()=>{try{localStorage.removeItem(DKEY)}catch(_){}start()});
+ show();
+}
+function load(){api('state').then(r=>{S=r;VIEW='home';draw()}).catch(e=>login(e.message))}
+function draw(){
+ $('co').textContent=(S.settings.会社名||'')+' ／ '+S.me.名前+' さん'+(S.me.管理者?'（管理者）':'');
+ $('hb').innerHTML=(VIEW!=='home'?'<button id="hHome">ホーム</button> ':'')+(S.me.管理者?'<button id="hSet">設定</button> ':'')+'<button id="hOut">出る</button>';
+ if($('hHome'))$('hHome').onclick=()=>{VIEW='home';draw()};
+ if($('hSet'))$('hSet').onclick=()=>{VIEW='set';draw()};
+ $('hOut').onclick=()=>{PIN='';S=null;$('co').textContent='';login('')};
+ if(VIEW==='form')return;
+ if(VIEW==='set')return settingsView();
+ home();
+}
+/* ---- 集計 ---- */
+const U=()=>S.settings.単位||'件';
+const rate=()=>(100-(Number(S.settings.原価率)||0))/100;
+function sel(list){return list.filter(x=>(!F.from||ym(x.日付)>=F.from)&&(!F.to||ym(x.日付)<=F.to)&&(!F.tanto||x.担当===F.tanto)&&(!F.rival||x.相手===F.rival))}
+function agg(list){const s={n:0,q:0,y:0,g:0},seen={};list.forEach(x=>{if(!seen[x.得意先]){seen[x.得意先]=1;s.n++}s.q+=x.数量;s.y+=x.数量*x.単価});s.g=s.y*rate();return s}
+function home(){
+ const R=S.records,IN=sel(R.filter(r=>r.種類==='イン')),OUT=sel(R.filter(r=>r.種類==='アウト')),a=agg(IN),b=agg(OUT);
+ const months=[...new Set(R.map(x=>ym(x.日付)))].sort(),tantos=[...new Set(R.map(x=>x.担当))].sort(),rivals=[...new Set(R.map(x=>x.相手))].sort();
+ const o=(arr,v,f)=>arr.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(f?f(x):x)}</option>`).join('');
+ const cm=today().slice(0,7),mi=agg(R.filter(r=>r.種類==='イン'&&ym(r.日付)===cm&&(S.me.管理者||r.担当===S.me.名前))),mo=agg(R.filter(r=>r.種類==='アウト'&&ym(r.日付)===cm&&(S.me.管理者||r.担当===S.me.名前)));
+ const goal=Number(S.settings.目標)||0,net=mi.q-mo.q;
+ let h=`<section><div class="big2"><button class="in" id="bIn">取った<small>新しいお客さんが決まった</small></button><button class="out" id="bOut">取られた<small>解約・減った</small></button></div></section>`;
+ h+=`<section><h2>${S.me.管理者?'みんなの成績':'わたしの成績'}<span class="hint">（しぼりこみの期間）</span></h2>
+  <div class="kpi"><div class="k in"><b>取った</b><div class="v">${num(a.q)}${U()}</div><div class="s">${a.n}社<br>月${man(a.y*22)}ほど</div></div>
+  <div class="k out"><b>取られた</b><div class="v">${num(b.q)}${U()}</div><div class="s">${b.n}社<br>月${man(b.y*22)}ほど</div></div>
+  <div class="k net"><b>差し引き</b><div class="v">${sg(a.q-b.q,num)}${U()}</div><div class="s">${a.n-b.n>=0?'+':'−'}${Math.abs(a.n-b.n)}社<br>粗利 月${sg((a.g-b.g)*22,man)}</div></div></div>
+  ${goal&&S.me.管理者?`<div class="goal"><div class="hint">今月（${ymJa(cm)}）の差し引き ${sg(net,num)}${U()} ／ 目標 ${num(goal)}${U()}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,net/goal*100)).toFixed(0)}%"></i></div></div>`:''}
+  <p class="hint" style="margin:8px 0 0">月の金額は1日の売上×22日のめやす。粗利は原価を${num(S.settings.原価率)}％として出しています。</p></section>`;
+ const tabs=S.me.管理者?[['cross','担当×相手'],['trend','月の動き'],['rival','相手ごと'],['tanto','担当ごと'],['reason','解約の理由'],['list','記録の一覧']]:[['trend','月の動き'],['list','わたしの記録']];
+ if(!tabs.some(t=>t[0]===TAB))TAB=tabs[0][0];
+ h+=`<section><div class="flt"><div><label>はじめの月</label><select id="f1"><option value="">すべて</option>${o(months,F.from,ymJa)}</select></div><div><label>おわりの月</label><select id="f2"><option value="">すべて</option>${o(months,F.to,ymJa)}</select></div>
+  ${S.me.管理者?`<div><label>担当</label><select id="f3"><option value="">すべて</option>${o(tantos,F.tanto)}</select></div>`:''}<div><label>相手</label><select id="f4"><option value="">すべて</option>${o(rivals,F.rival)}</select></div></div>
+  ${F.from||F.to||F.tanto||F.rival?'<p><button class="link" id="fClr">しぼりこみを消して全部を見る</button></p>':''}</section>`;
+ h+=`<section><div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${l}</button>`).join('')}</div><div id="tb">${tab(IN,OUT)}</div></section>`;
+ $('app').innerHTML=h;
+ $('bIn').onclick=()=>form('イン');$('bOut').onclick=()=>form('アウト');
+ $('f1').onchange=e=>{F.from=e.target.value;home()};$('f2').onchange=e=>{F.to=e.target.value;home()};
+ if($('f3'))$('f3').onchange=e=>{F.tanto=e.target.value;home()};$('f4').onchange=e=>{F.rival=e.target.value;home()};
+ if($('fClr'))$('fClr').onclick=()=>{F={from:'',to:'',tanto:'',rival:''};home()};
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;home()});
+ document.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{const [t,r]=JSON.parse(b.dataset.cell);F.tanto=t;F.rival=r;TAB='list';home();window.scrollTo(0,0)});
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.ID===b.dataset.edit);if(r)form(r.種類,r)});
+}
+function group(list,k){const g={};list.forEach(x=>{const v=k(x);(g[v]=g[v]||[]).push(x)});return g}
+function cross(list,col,title,note){
+ if(!list.length)return `<h3 style="color:${col}">${title}</h3><p class="hint">この条件では0件です</p>`;
+ const ts=[...new Set(list.map(x=>x.担当))],rs=[...new Set(list.map(x=>x.相手))],tot=f=>agg(list.filter(f)).q;
+ ts.sort((a,b)=>tot(x=>x.担当===b)-tot(x=>x.担当===a));rs.sort((a,b)=>tot(x=>x.相手===b)-tot(x=>x.相手===a));
+ const cell=(t,r)=>agg(list.filter(x=>x.担当===t&&x.相手===r));let mx=1;ts.forEach(t=>rs.forEach(r=>{mx=Math.max(mx,cell(t,r).q)}));
+ const rgb=col==='var(--in)'?'23,121,90':'192,57,43';
+ let h=`<h3 style="color:${col}">${title}</h3><div class="tw"><table class="x"><tr><th class="l">担当＼相手</th>${rs.map(r=>`<th>${esc(r)}</th>`).join('')}<th>合計</th></tr>`;
+ ts.forEach(t=>{h+=`<tr><td class="l"><b>${esc(t)}</b></td>`+rs.map(r=>{const c=cell(t,r);if(!c.n)return'<td class="z">・</td>';const a=.14+.8*c.q/mx;return `<td class="c" data-cell='${esc(JSON.stringify([t,r]))}' style="background:rgba(${rgb},${a.toFixed(2)});color:${a>.5?'#fff':'#16202b'}"><b>${num(c.q)}${U()}</b><small>${c.n}社</small></td>`}).join('')+`<td><b>${num(tot(x=>x.担当===t))}${U()}</b></td></tr>`});
+ return h+`<tr class="sum"><td class="l">合計</td>${rs.map(r=>`<td>${num(tot(x=>x.相手===r))}${U()}</td>`).join('')}<td>${num(agg(list).q)}${U()}</td></tr></table></div><p class="hint">${note}色が濃いほど数が多い。マスを押すと、その中身が出ます。表が長いときは横にずらせます。</p>`;
+}
+function trend(IN,OUT){
+ const ms=[...new Set(IN.concat(OUT).map(x=>ym(x.日付)))].sort();if(!ms.length)return '<p class="hint">まだ記録がありません。上の「取った」「取られた」から入れてください。</p>';
+ const gi=group(IN,x=>ym(x.日付)),go=group(OUT,x=>ym(x.日付)),v=ms.map(m=>({m,i:agg(gi[m]||[]).q,o:agg(go[m]||[]).q}));
+ const mi=Math.max(1,...v.map(x=>x.i)),mo=Math.max(0,...v.map(x=>x.o)),W=Math.max(360,ms.length*86),H=240,top=26,bot=40,sc=(H-top-bot-(mo?22:0))/(mi+mo),mid=top+mi*sc;
+ let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W,520)}px;max-height:340px" role="img" aria-label="月ごとの取った・取られた"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#c7cfd8"/>`;
+ let cum=0,pts=[];
+ v.forEach((x,k)=>{const cx=k*86+43;svg+=`<rect x="${cx-26}" y="${mid-x.i*sc}" width="24" height="${x.i*sc}" rx="4" fill="#17795a"/><rect x="${cx+2}" y="${mid}" width="24" height="${x.o*sc}" rx="4" fill="#c0392b"/>`+
+  `<text x="${cx-14}" y="${mid-x.i*sc-6}" font-size="13" text-anchor="middle" fill="#17795a" font-weight="700">${x.i||''}</text><text x="${cx+14}" y="${mid+x.o*sc+16}" font-size="13" text-anchor="middle" fill="#c0392b" font-weight="700">${x.o||''}</text>`+
+  `<text x="${cx}" y="${H-6}" font-size="14" text-anchor="middle" fill="#5d6b79">${Number(x.m.slice(5))}月</text>`;pts.push([cx,x.i-x.o])});
+ svg+='</svg>';
+ let t=`<div class="tw">${svg}</div><p class="hint"><span style="color:#17795a">■</span> 取った ${U()} ／ <span style="color:#c0392b">■</span> 取られた ${U()}</p><div class="tw"><table><tr><th class="l">月</th><th>取った</th><th>取られた</th><th>差し引き</th><th>差し引きの合計</th><th>粗利の差（1日）</th></tr>`;
+ v.forEach(x=>{cum+=x.i-x.o;const gI=agg(gi[x.m]||[]).g,gO=agg(go[x.m]||[]).g;t+=`<tr><td class="l">${ymJa(x.m)}</td><td>${num(x.i)}</td><td>${num(x.o)}</td><td>${sg(x.i-x.o,num)}</td><td>${sg(cum,num)}</td><td>${sg(gI-gO,yen)}</td></tr>`});
+ return t+'</table></div>';
+}
+function table(IN,OUT,key,head){
+ const gi=group(IN,key),go=group(OUT,key),ks=[...new Set(Object.keys(gi).concat(Object.keys(go)))].sort((a,b)=>(agg(gi[b]||[]).q-agg(go[b]||[]).q)-(agg(gi[a]||[]).q-agg(go[a]||[]).q));
+ let t=`<div class="tw"><table><tr><th class="l">${head}</th><th>取った 社</th><th>取った ${U()}</th><th>取られた 社</th><th>取られた ${U()}</th><th>差し引き ${U()}</th><th>売上の差（1日）</th><th>粗利の差（1日）</th></tr>`;
+ const line=(n,a,b,c)=>`<tr${c?' class="sum"':''}><td class="l">${esc(n)}</td><td>${a.n}</td><td>${num(a.q)}</td><td>${b.n}</td><td>${num(b.q)}</td><td>${sg(a.q-b.q,num)}</td><td>${sg(a.y-b.y,yen)}</td><td>${sg(a.g-b.g,yen)}</td></tr>`;
+ ks.forEach(k=>t+=line(k,agg(gi[k]||[]),agg(go[k]||[])));return t+line('合計',agg(IN),agg(OUT),1)+'</table></div>';
+}
+function tab(IN,OUT){
+ if(TAB==='cross')return cross(IN,'var(--in)','取った：だれが・どこから','行が担当、列が前に使っていた相手。')+'<div style="height:16px"></div>'+cross(OUT,'var(--out)','取られた：だれのお客さんが・どこへ','行が担当、列が乗りかえ先。');
+ if(TAB==='trend')return trend(IN,OUT);
+ if(TAB==='rival')return table(IN,OUT,x=>x.相手,'相手')+'<p class="hint">差し引きがマイナスの相手は、こちらが負けている相手です。</p>';
+ if(TAB==='tanto')return table(IN,OUT,x=>x.担当,'担当');
+ if(TAB==='reason'){const g=group(OUT,x=>x.理由||'（書いていない）'),ks=Object.keys(g).sort((a,b)=>agg(g[b]).q-agg(g[a]).q);if(!ks.length)return '<p class="hint">この条件の解約はありません</p>';
+  return `<div class="tw"><table><tr><th class="l">理由</th><th>件数</th><th>${U()}</th><th>売上（1日）</th><th class="l">お客さん</th></tr>${ks.map(k=>{const a=agg(g[k]);return `<tr><td class="l">${esc(k)}</td><td>${g[k].length}</td><td>${num(a.q)}</td><td>${yen(a.y)}</td><td class="l" style="white-space:normal">${g[k].map(x=>esc(x.得意先)+(x.メモ?'（'+esc(x.メモ)+'）':'')).join('、')}</td></tr>`}).join('')}</table></div>`}
+ const L=IN.concat(OUT).sort((a,b)=>a.日付<b.日付?1:-1);if(!L.length)return '<p class="hint">この条件の記録はありません</p>';
+ return L.map(x=>`<div class="item"><span class="tag ${x.種類==='イン'?'in':'out'}">${x.種類==='イン'?'取った':'取られた'}</span><div class="b"><div class="t">${esc(x.得意先)}　${num(x.数量)}${U()}</div><div class="d">${esc(x.日付.replace(/-/g,'/'))}・${esc(x.担当)}・${x.種類==='イン'?'前は':'乗りかえ先'} ${esc(x.相手)}・${yen(x.単価)}${x.理由?'・'+esc(x.理由):''}${x.メモ?'・'+esc(x.メモ):''}</div></div><button data-edit="${esc(x.ID)}">直す</button></div>`).join('');
+}
+/* ---- 入力 ---- */
+function form(kind,rec){
+ VIEW='form';draw();const r=rec||{},isIn=kind==='イン';
+ const prices=[...new Set(S.records.map(x=>x.単価).filter(Boolean))].sort((a,b)=>S.records.filter(x=>x.単価===b).length-S.records.filter(x=>x.単価===a).length).slice(0,5);
+ let h=`<section><h2 style="color:${isIn?'var(--in)':'var(--out)'}">${isIn?'取った（新しいお客さん）':'取られた（解約・減った）'}</h2>
+ <label for="fCu">お客さんの名前</label><input id="fCu" maxlength="50" value="${esc(r.得意先||'')}" placeholder="例：○○工業">
+ <label>${isIn?'前はどこを使っていた？':'どこに乗りかえた？'}</label><div class="chips" id="fRv">${S.rivals.concat(['なし','わからない']).map(x=>`<button data-v="${esc(x)}" aria-pressed="${r.相手===x||(r.相手==='不明'&&x==='わからない')}">${esc(x)}</button>`).join('')}<button data-v="__new">＋ほかの会社</button></div>
+ <input id="fRvNew" maxlength="30" placeholder="会社の名前" hidden style="margin-top:8px">
+ <label>数（1日の${U()}）</label><div class="qty"><button id="qm">−</button><input id="fQ" inputmode="numeric" value="${esc(r.数量||1)}"><button id="qp">＋</button></div>
+ <label for="fPr">単価（円）</label><input id="fPr" inputmode="numeric" value="${esc(r.単価||prices[0]||'')}"><div class="chips" style="margin-top:8px">${prices.map(p=>`<button data-p="${p}">${yen(p)}</button>`).join('')}</div>
+ ${isIn?'':`<label>理由</label><div class="chips" id="fRs">${S.reasons.map(x=>`<button data-v="${esc(x)}" aria-pressed="${r.理由===x}">${esc(x)}</button>`).join('')}</div>`}
+ <label for="fDt">${isIn?'始まる日':'最後の日'}</label><input id="fDt" type="date" value="${esc(r.日付||today())}">
+ ${S.me.管理者?`<label for="fTt">担当</label><select id="fTt">${S.staff.map(s=>`<option${(r.担当||S.me.名前)===s.名前?' selected':''}>${esc(s.名前)}</option>`).join('')}${r.担当&&!S.staff.some(s=>s.名前===r.担当)?`<option selected>${esc(r.担当)}</option>`:''}</select>`:''}
+ <label for="fMe">メモ（なくてもよい）</label><input id="fMe" maxlength="200" value="${esc(r.メモ||'')}">
+ <p style="margin-top:18px"><button class="${isIn?'in':'out'} wide" id="fGo">${rec?'直して保存':'これで保存'}</button></p><p class="err" id="fErr"></p>
+ <p style="display:flex;justify-content:space-between"><button id="fBack">もどる</button>${rec?'<button id="fDel" style="color:var(--out)">この記録を消す</button>':''}</p></section>`;
+ $('app').innerHTML=h;window.scrollTo(0,0);
+ let rv=r.相手==='不明'?'わからない':(r.相手||''),rs=r.理由||'';
+ document.querySelectorAll('#fRv button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fRv button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.v==='__new'){$('fRvNew').hidden=false;$('fRvNew').focus();rv='__new'}else{$('fRvNew').hidden=true;rv=b.dataset.v}});
+ if($('fRs'))document.querySelectorAll('#fRs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#fRs button').forEach(x=>x.setAttribute('aria-pressed',x===b));rs=b.dataset.v});
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('fPr').value=b.dataset.p});
+ $('qm').onclick=()=>{$('fQ').value=Math.max(1,(Number($('fQ').value)||1)-1)};$('qp').onclick=()=>{$('fQ').value=(Number($('fQ').value)||0)+1};
+ $('fBack').onclick=()=>{VIEW='home';draw()};
+ if($('fDel'))$('fDel').onclick=e=>twice(e.target,'もう一度押すと消えます',()=>api('del',{ID:r.ID}).then(()=>{toast('消しました');load()}).catch(e=>$('fErr').textContent=e.message));
+ $('fGo').onclick=()=>{
+  const aite=rv==='__new'?$('fRvNew').value.trim():rv==='わからない'?'不明':rv;
+  if(!aite){$('fErr').textContent=isIn?'前に使っていた所を選んでください（わからなければ「わからない」）':'乗りかえ先を選んでください（わからなければ「わからない」）';return}
+  if(!isIn&&!rs){$('fErr').textContent='理由を選んでください';return}
+  $('fGo').disabled=true;
+  api('save',{ID:r.ID,種類:kind,日付:$('fDt').value,担当:$('fTt')?$('fTt').value:S.me.名前,得意先:$('fCu').value,相手:aite,単価:$('fPr').value,数量:$('fQ').value,理由:isIn?'':rs,メモ:$('fMe').value})
+   .then(()=>{toast('保存しました');load()}).catch(e=>{$('fGo').disabled=false;$('fErr').textContent=e.message});
+ };
+}
+/* ---- 設定（管理者） ---- */
+function settingsView(){
+ const s=S.settings;
+ let h=`<section><h2>会社の設定</h2><label for="cCo">会社名</label><input id="cCo" value="${esc(s.会社名)}" maxlength="40">
+ <div class="row"><div><label for="cU">数え方（食・件・台など）</label><input id="cU" value="${esc(s.単位)}" maxlength="4"></div><div><label for="cR">原価率（％）</label><input id="cR" inputmode="numeric" value="${esc(s.原価率)}"></div><div><label for="cG">今月の差し引きの目標（${esc(s.単位)}）</label><input id="cG" inputmode="numeric" value="${esc(s.目標||'')}"></div></div></section>
+ <section><h2>使う人と暗証番号</h2><p class="hint">営業さんは自分の記録だけが見られます。管理者は全員の分が見られます。</p><div id="cSt"></div><button id="cAdd">＋人を足す</button></section>
+ <section><h2>相手の会社（よく出る順に並べるとよい）</h2><textarea id="cRv" rows="5">${esc(S.rivals.join('\n'))}</textarea><p class="hint">1行に1社</p>
+ <h2 style="margin-top:14px">解約の理由</h2><textarea id="cRs" rows="5">${esc(S.reasons.join('\n'))}</textarea></section>
+ <section><button class="main wide" id="cSave">設定を保存</button><p class="err" id="cErr"></p></section>
+ <section><h2>まとめて取り込む</h2><p class="hint">表計算の表から、見出しつきで貼りつけてください。見出しは「種類（イン／アウト）・日付・担当・得意先・相手・単価・数量・理由・メモ」。種類が無い表はすべて「取った」として入ります。「開始日」「相手企業」「食数」などの書き方でも読めます。</p><textarea id="cIm" rows="6" placeholder="ここに貼りつけ"></textarea><p><button id="cImGo">取り込む</button> <button id="cEx">今の記録を表の形で書き出す</button></p><p id="cImMsg"></p></section>`;
+ $('app').innerHTML=h;
+ let st=S.staff.map(x=>({...x}));
+ const drawSt=()=>{$('cSt').innerHTML=st.map((x,i)=>`<div class="row" style="align-items:end;margin-bottom:8px"><div><label>名前</label><input data-i="${i}" data-f="名前" value="${esc(x.名前)}" maxlength="20"></div><div><label>暗証番号</label><input data-i="${i}" data-f="暗証番号" value="${esc(x.暗証番号)}" inputmode="numeric" maxlength="8"></div><div style="flex:0 0 auto"><label><input type="checkbox" data-i="${i}" data-f="管理者" ${x.管理者?'checked':''} style="width:auto;transform:scale(1.5);margin-right:8px">管理者</label></div><div style="flex:0 0 auto"><button data-rm="${i}">外す</button></div></div>`).join('');
+  document.querySelectorAll('#cSt input').forEach(e=>e.oninput=e.onchange=()=>{const x=st[e.dataset.i];x[e.dataset.f]=e.type==='checkbox'?e.checked:e.value});
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.splice(Number(b.dataset.rm),1);drawSt()})};
+ drawSt();$('cAdd').onclick=()=>{st.push({名前:'',暗証番号:'',管理者:false});drawSt()};
+ const lines=v=>v.split(/\n/).map(x=>x.trim()).filter(Boolean);
+ $('cSave').onclick=()=>api('settings',{settings:{会社名:$('cCo').value,単位:$('cU').value,原価率:$('cR').value,目標:$('cG').value},staff:st,rivals:lines($('cRv').value),reasons:lines($('cRs').value)}).then(()=>{const mine=st.find(x=>x.名前===S.me.名前);if(mine)PIN=mine.暗証番号;toast('保存しました');load()}).catch(e=>$('cErr').textContent=e.message);
+ $('cImGo').onclick=()=>{const rows=parseTable($('cIm').value);if(!rows.length){$('cImMsg').innerHTML='<span class="err">読める行がありませんでした。見出しの行も一緒に貼りつけてください。</span>';return}
+  api('import',{rows}).then(r=>{$('cImMsg').innerHTML=`<span class="ok">${r.件数}件を取り込みました</span>${r.飛ばした?`（${r.飛ばした}件は、日付・名前・数が読めない、またはもう入っているので飛ばしました）`:''}`;api('state').then(x=>S=x)}).catch(e=>$('cImMsg').innerHTML='<span class="err">'+esc(e.message)+'</span>')};
+ $('cEx').onclick=()=>{const t=['種類\t日付\t担当\t得意先\t相手\t単価\t数量\t理由\tメモ'].concat(S.records.map(x=>[x.種類,x.日付,x.担当,x.得意先,x.相手,x.単価,x.数量,x.理由,x.メモ].join('\t'))).join('\n');$('cIm').value=t;$('cIm').select();const done=()=>$('cImMsg').innerHTML='<span class="ok">写しました。表計算に貼りつけられます。</span>';const fb=()=>{try{document.execCommand('copy');done()}catch(e){$('cImMsg').textContent='上の枠の中身を選んで写してください'}};try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}};
+}
+function parseTable(txt){
+ const L=txt.replace(/\r/g,'').split('\n').filter(x=>x.trim());if(L.length<2)return[];
+ const sp=L[0].indexOf('\t')>=0?'\t':',',split=s=>{if(sp==='\t')return s.split('\t');const o=[];let c='',q=false;for(const ch of s){if(ch==='"'){q=!q}else if(ch===','&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o};
+ const h=split(L[0]).map(x=>x.trim()),f=names=>h.findIndex(x=>names.some(n=>x.indexOf(n)>=0));
+ const ix={種類:f(['種類','区分']),日付:f(['日付','開始日','最終','日']),担当:f(['担当','営業']),得意先:f(['得意先','お客','顧客','会社名','企業']),相手:f(['相手','前取引','乗りかえ','切替','競合']),単価:f(['単価']),数量:f(['数量','食数','台数','件数','数']),理由:f(['理由','原因']),メモ:f(['メモ','詳細','備考'])};
+ if(ix.得意先===ix.相手&&ix.相手>=0){ix.得意先=h.findIndex(x=>/得意先|お客|顧客/.test(x))}
+ return L.slice(1).map(l=>{const c=split(l),g=k=>ix[k]>=0?String(c[ix[k]]||'').replace(/[¥￥,]/g,'').trim():'';const k=g('種類');return{種類:/アウト|解約|取られ|減/.test(k)?'アウト':'イン',日付:g('日付'),担当:g('担当'),得意先:g('得意先'),相手:g('相手'),単価:g('単価'),数量:g('数量'),理由:g('理由'),メモ:g('メモ')}}).filter(r=>r.得意先);
+}
+start();
+</script>
+</body>
+</html>
