@@ -46,7 +46,7 @@ tr.sum td{font-weight:800;background:#fafbfc}
 </style>
 </head>
 <body>
-<header><h1>イン・アウト（増えた・減った）</h1><p id="who">花梨 営業手帳（勝江さんだけ）</p></header>
+<header><a href="index.html" style="color:#fff;text-decoration:none;font-size:16px;display:inline-block;padding:4px 0 8px">&#x2039; 営業手帳にもどる</a><h1>イン・アウト（増えた・減った）</h1><p id="who">花梨 営業手帳（勝江さんだけ）</p></header>
 <main id="app"><section><div class="hint">読み込み中…</div></section></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
@@ -56,15 +56,20 @@ const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
 const num=n=>Math.round(n).toLocaleString('ja-JP');
 const sg=(n,f)=>n>0?'<span class="p">+'+f(n)+'</span>':n<0?'<span class="m">−'+f(-n)+'</span>':f(0);
 function call(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args})}).then(r=>r.json()).then(j=>{if(j&&j.ok)return j.result;throw new Error((j&&j.error)||'読み込めませんでした')})}
-function getCode(){try{return localStorage.getItem('shinki_code')||''}catch(e){return''}}
-let D=null,F={from:'',to:'',tanto:'',rival:''},TAB='cross';
+function getCode(){try{return localStorage.getItem('shinki_code')||localStorage.getItem('shinki_pass')||''}catch(e){return''}}
+let D=null,F={from:'',to:'',tanto:'',rival:'',side:''},TAB='cross';
 function login(msg){
   $('app').innerHTML=`<section><h2>合言葉を入れてください</h2><div class="ctl"><label>合言葉<input id="code" type="password" autocomplete="current-password"></label><button class="main" id="go">開く</button></div>${msg?`<p class="err">${esc(msg)}</p>`:''}<p class="hint">営業手帳と同じ合言葉です。この画面は勝江さんだけが見られます。</p></section>`;
   $('go').onclick=()=>{const c=$('code').value.trim();if(!c)return;try{localStorage.setItem('shinki_code',c)}catch(e){}load(c)};
 }
 function load(code){
-  $('app').innerHTML='<section><div class="hint">読み込み中…</div></section>';
-  call('inoutData',[code]).then(d=>{D=d;$('who').textContent=d.me+' さん ／ '+d.at+' 時点';draw()}).catch(e=>login(e.message));
+  $('app').innerHTML='<section><div class="hint">読み込み中…（10秒ほどかかります）</div></section>';
+  call('inoutData',[code]).then(d=>{D=d;$('who').textContent=d.me+' さん ／ '+d.at+' 時点';draw()}).catch(e=>{
+    const m=String(e&&e.message||e);
+    if(/合言葉|勝江さんだけ|見られません/.test(m))return login(m);
+    $('app').innerHTML=`<section><p class="err">読み込めませんでした（電波が弱いか、サーバーが混んでいます）</p><button class="main" id="again" style="width:100%;padding:16px;font-size:19px">もう一度読み込む</button></section>`;
+    $('again').onclick=()=>load(code);
+  });
 }
 const ym=d=>d.slice(0,7);
 const ymJa=s=>s?Number(s.slice(0,4))+'年'+Number(s.slice(5,7))+'月':'';
@@ -77,25 +82,27 @@ function draw(){
   const rivals=[...new Set(D.ins.concat(D.outs).map(x=>x.rival))].sort();
   const I=pick(D.ins),O=pick(D.outs),ai=agg(I),ao=agg(O);
   const opt=(arr,v,lab)=>arr.map(a=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(lab?lab(a):a)}</option>`).join('');
-  let h=`<section><div class="ctl">
+  const on=F.from||F.to||F.tanto||F.rival;
+  let flt=`<section><details${on?' open':''}><summary style="font-size:18px;font-weight:700;cursor:pointer;padding:4px 0">しぼりこむ（月・担当・競合）${on?'：しぼりこみ中':''}</summary><div class="ctl" style="margin-top:10px">
    <label>はじめの月<select id="f1"><option value="">すべて</option>${opt(months,F.from,ymJa)}</select></label>
    <label>おわりの月<select id="f2"><option value="">すべて</option>${opt(months,F.to,ymJa)}</select></label>
    <label>担当<select id="f3"><option value="">すべて</option>${opt(tantos,F.tanto)}</select></label>
    <label>競合<select id="f4"><option value="">すべて</option>${opt(rivals,F.rival)}</select></label>
-   <button id="clr">全部に戻す</button><button id="prt">印刷</button></div></section>`;
+   <button id="clr">全部に戻す</button><button id="prt">印刷</button></div></details></section>`;
+  let h='';
   h+=`<section><div class="cards">
    <div class="card in"><h3>イン（増）</h3><div class="big">${ai.n}社 ${num(ai.meals)}食</div><div class="sub">売上 ${yen(ai.sales)}<br>粗利 ${yen(ai.gross)}</div></div>
    <div class="card out"><h3>アウト（減）</h3><div class="big">${ao.n}社 ${num(ao.meals)}食</div><div class="sub">売上 ${yen(ao.sales)}<br>粗利 ${yen(ao.gross)}</div></div>
    <div class="card net"><h3>差し引き</h3><div class="big">${sg(ai.meals-ao.meals,num)}食</div><div class="sub">売上 ${sg(ai.sales-ao.sales,yen)}<br>粗利 ${sg(ai.gross-ao.gross,yen)}</div></div>
   </div><p class="hint">売上・粗利は1日あたり（単価×食数）。粗利は原価を単価の40％として出しています（売上の60％）。社数は同じ得意先名を1社と数えます。</p></section>`;
   const tabs=[['cross','担当×競合'],['month','月ごと'],['rival','競合ごと'],['tanto','担当ごと'],['reason','解約の理由'],['list','一覧']];
-  h+=`<section><div class="tab">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${l}</button>`).join('')}</div><div class="tw">${body(I,O)}</div></section>`;
+  h+=`<section><div class="tab">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${l}</button>`).join('')}</div><div class="tw">${body(I,O)}</div></section>`+flt;
   $('app').innerHTML=h;
-  $('f1').onchange=e=>{F.from=e.target.value;draw()};$('f2').onchange=e=>{F.to=e.target.value;draw()};
-  $('f3').onchange=e=>{F.tanto=e.target.value;draw()};$('f4').onchange=e=>{F.rival=e.target.value;draw()};
-  $('clr').onclick=()=>{F={from:'',to:'',tanto:'',rival:''};draw()};$('prt').onclick=()=>print();
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;draw()});
-  document.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{const [t,r]=JSON.parse(b.dataset.cell);F.tanto=t;F.rival=r;TAB='list';draw();window.scrollTo(0,0)});
+  const fix=()=>{if(F.from&&F.to&&F.from>F.to){const t=F.from;F.from=F.to;F.to=t}};$('f1').onchange=e=>{F.from=e.target.value;fix();draw()};$('f2').onchange=e=>{F.to=e.target.value;fix();draw()};
+  $('f3').onchange=e=>{F.tanto=e.target.value;F.side='';draw()};$('f4').onchange=e=>{F.rival=e.target.value;F.side='';draw()};
+  $('clr').onclick=()=>{F={from:'',to:'',tanto:'',rival:'',side:''};TAB='cross';draw()};$('prt').onclick=()=>print();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;if(TAB!=='list')F.side='';draw()});const bk=$('back');if(bk)bk.onclick=()=>{F.tanto='';F.rival='';F.side='';TAB='cross';draw();window.scrollTo(0,0)};
+  document.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{const [t,r,sd]=JSON.parse(b.dataset.cell);F.tanto=t;F.rival=r;F.side=sd;TAB='list';draw();window.scrollTo(0,0)});
 }
 function rowsBy(I,O,key,label,head){
   const gi=group(I,key),go=group(O,key),ks=[...new Set(Object.keys(gi).concat(Object.keys(go)))].sort();
@@ -114,7 +121,7 @@ function cross(list,col,title,note){
   let mx=1;ts.forEach(t=>rs.forEach(r=>{mx=Math.max(mx,cell(t,r).meals)}));
   const rgb=col==='var(--in)'?'31,107,79':'179,38,30';
   let h=`<h2 style="color:${col}">${title}</h2><table class="x"><tr><th class="l">担当＼競合</th>${rs.map(r=>`<th>${esc(r)}</th>`).join('')}<th>合計</th></tr>`;
-  ts.forEach(t=>{h+=`<tr><td class="l"><b>${esc(t)}</b></td>`+rs.map(r=>{const c=cell(t,r);if(!c.n)return '<td class="z">・</td>';const a=0.12+0.78*c.meals/mx;return `<td class="c" data-cell='${esc(JSON.stringify([t,r]))}' style="background:rgba(${rgb},${a.toFixed(2)});color:${a>0.5?'#fff':'#14212e'}"><b>${num(c.meals)}食</b><small>${c.n}社</small></td>`}).join('')+`<td><b>${num(tot(x=>x.tanto===t))}食</b></td></tr>`});
+  ts.forEach(t=>{h+=`<tr><td class="l"><b>${esc(t)}</b></td>`+rs.map(r=>{const c=cell(t,r);if(!c.n)return '<td class="z">・</td>';const a=0.12+0.78*c.meals/mx;return `<td class="c" data-cell='${esc(JSON.stringify([t,r,col==='var(--in)'?'in':'out']))}' style="background:rgba(${rgb},${a.toFixed(2)});color:${a>0.5?'#fff':'#14212e'}"><b>${num(c.meals)}食</b><small>${c.n}社</small></td>`}).join('')+`<td><b>${num(tot(x=>x.tanto===t))}食</b></td></tr>`});
   h+=`<tr class="sum"><td class="l">合計</td>${rs.map(r=>`<td>${num(tot(x=>x.rival===r))}食</td>`).join('')}<td>${num(agg(list).meals)}食</td></tr></table><p class="hint">${note}色が濃いマスほど食数が多い。マスを押すと、その得意先の一覧が出ます。</p>`;
   return h;
 }
@@ -135,8 +142,10 @@ function body(I,O){
     return (ks.length?t+'</table>':'<p class="hint">この条件の解約はありません</p>');
   }
   const L=(arr,out)=>arr.slice().sort((a,b)=>a.day<b.day?-1:1).map(x=>`<tr><td class="l">${esc(x.day.replace(/-/g,'/'))}</td><td class="l">${esc(x.tanto)}</td><td class="l">${esc(x.name)}</td><td class="l">${esc(x.rival)}</td>${out?`<td class="l">${esc(x.reason)}</td>`:''}<td>${yen(x.price)}</td><td>${num(x.meals)}</td><td>${yen(x.sales)}</td><td>${yen(x.gross)}</td></tr>`).join('');
-  return `<h2 style="color:var(--in)">イン（${I.length}件）</h2><table><tr><th class="l">取引開始日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">取った相手</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(I,false)}</table>
-  <h2 style="color:var(--out);margin-top:18px">アウト（${O.length}件）</h2><table><tr><th class="l">最終納品日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">切り替え先</th><th class="l">理由</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(O,true)}</table>`;
+  const bar=F.side?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:${F.side==='in'?'#e8f3ee':'#fbeceb'}"><b style="flex:1;min-width:12em">${esc(F.tanto)} × ${esc(F.rival)}（${F.side==='in'?'取った':'取られた'}）</b><button class="main" id="back">表にもどる</button></div>`:'';
+  const tI=`<h2 style="color:var(--in)">イン（${I.length}件）</h2><table><tr><th class="l">取引開始日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">取った相手</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(I,false)}</table>`;
+  const tO=`<h2 style="color:var(--out);margin-top:18px">アウト（${O.length}件）</h2><table><tr><th class="l">最終納品日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">切り替え先</th><th class="l">理由</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(O,true)}</table>`;
+  return bar+(F.side==='in'?tI:F.side==='out'?tO.replace('margin-top:18px','margin-top:0'):tI+tO);
 }
 const c=getCode(); if(c) load(c); else login('');
 </script>
