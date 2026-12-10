@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>イン・アウト（増えた・減った）</title>
+<style>
+:root{--ink:#14212e;--mute:#5c6b7a;--line:#d8dee6;--bg:#f2f4f7;--in:#1f6b4f;--out:#b3261e;--net:#0a5fb4}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;-webkit-text-size-adjust:100%}
+header{background:#14212e;color:#fff;padding:16px 18px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;font-size:14px;opacity:.8}
+main{max-width:1100px;margin:0 auto;padding:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+h2{font-size:19px;margin:0 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.ctl label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
+select,input{font:inherit;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;min-width:9em}
+button{font:inherit;font-size:17px;padding:10px 16px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer}
+button.main{background:var(--net);color:#fff;border-color:var(--net)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{border-radius:12px;padding:12px 14px;border:2px solid var(--line)}
+.card h3{margin:0 0 6px;font-size:17px}
+.card.in{border-color:var(--in)}.card.in h3{color:var(--in)}
+.card.out{border-color:var(--out)}.card.out h3{color:var(--out)}
+.card.net{border-color:var(--net)}.card.net h3{color:var(--net)}
+.big{font-size:26px;font-weight:800}
+.sub{font-size:15px;color:var(--mute);margin-top:2px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;min-width:640px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f6f8fa;font-size:14px;color:var(--mute);position:sticky;top:0}
+td.l,th.l{text-align:left}
+tr.sum td{font-weight:800;background:#fafbfc}
+.p{color:var(--in);font-weight:700}.m{color:var(--out);font-weight:700}
+.hint{font-size:14px;color:var(--mute);line-height:1.6}
+.err{color:var(--out);font-weight:700}
+.tab{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tab button[aria-pressed=true]{background:#14212e;color:#fff;border-color:#14212e}
+@media print{header,.ctl,.tab,button{display:none}body{background:#fff}section{border:none;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>イン・アウト（増えた・減った）</h1><p id="who">花梨 営業手帳（勝江さんだけ）</p></header>
+<main id="app"><section><div class="hint">読み込み中…</div></section></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const num=n=>Math.round(n).toLocaleString('ja-JP');
+const sg=(n,f)=>n>0?'<span class="p">+'+f(n)+'</span>':n<0?'<span class="m">−'+f(-n)+'</span>':f(0);
+function call(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args})}).then(r=>r.json()).then(j=>{if(j&&j.ok)return j.result;throw new Error((j&&j.error)||'読み込めませんでした')})}
+function getCode(){try{return localStorage.getItem('shinki_code')||''}catch(e){return''}}
+let D=null,F={from:'',to:'',tanto:'',rival:''},TAB='month';
+function login(msg){
+  $('app').innerHTML=`<section><h2>合言葉を入れてください</h2><div class="ctl"><label>合言葉<input id="code" type="password" autocomplete="current-password"></label><button class="main" id="go">開く</button></div>${msg?`<p class="err">${esc(msg)}</p>`:''}<p class="hint">営業手帳と同じ合言葉です。この画面は勝江さんだけが見られます。</p></section>`;
+  $('go').onclick=()=>{const c=$('code').value.trim();if(!c)return;try{localStorage.setItem('shinki_code',c)}catch(e){}load(c)};
+}
+function load(code){
+  $('app').innerHTML='<section><div class="hint">読み込み中…</div></section>';
+  call('inoutData',[code]).then(d=>{D=d;$('who').textContent=d.me+' さん ／ '+d.at+' 時点';draw()}).catch(e=>login(e.message));
+}
+const ym=d=>d.slice(0,7);
+const ymJa=s=>s?Number(s.slice(0,4))+'年'+Number(s.slice(5,7))+'月':'';
+function pick(list){return list.filter(x=>(!F.from||ym(x.day)>=F.from)&&(!F.to||ym(x.day)<=F.to)&&(!F.tanto||x.tanto===F.tanto)&&(!F.rival||x.rival===F.rival))}
+function agg(list){const s={n:0,meals:0,sales:0,gross:0},seen={};list.forEach(x=>{if(!seen[x.name]){seen[x.name]=1;s.n++}s.meals+=x.meals;s.sales+=x.sales;s.gross+=x.gross});return s}
+function group(list,key){const g={};list.forEach(x=>{const k=key(x);(g[k]=g[k]||[]).push(x)});return g}
+function draw(){
+  const months=[...new Set(D.ins.concat(D.outs).map(x=>ym(x.day)).filter(Boolean))].sort();
+  const tantos=[...new Set(D.ins.concat(D.outs).map(x=>x.tanto))].sort();
+  const rivals=[...new Set(D.ins.concat(D.outs).map(x=>x.rival))].sort();
+  const I=pick(D.ins),O=pick(D.outs),ai=agg(I),ao=agg(O);
+  const opt=(arr,v,lab)=>arr.map(a=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(lab?lab(a):a)}</option>`).join('');
+  let h=`<section><div class="ctl">
+   <label>はじめの月<select id="f1"><option value="">すべて</option>${opt(months,F.from,ymJa)}</select></label>
+   <label>おわりの月<select id="f2"><option value="">すべて</option>${opt(months,F.to,ymJa)}</select></label>
+   <label>担当<select id="f3"><option value="">すべて</option>${opt(tantos,F.tanto)}</select></label>
+   <label>競合<select id="f4"><option value="">すべて</option>${opt(rivals,F.rival)}</select></label>
+   <button id="clr">しぼりこみを消す</button><button id="prt">印刷</button></div></section>`;
+  h+=`<section><div class="cards">
+   <div class="card in"><h3>イン（増えた）</h3><div class="big">${ai.n}社 ${num(ai.meals)}食</div><div class="sub">売上 ${yen(ai.sales)}／日 ・ 粗利 ${yen(ai.gross)}／日</div></div>
+   <div class="card out"><h3>アウト（減った）</h3><div class="big">${ao.n}社 ${num(ao.meals)}食</div><div class="sub">売上 ${yen(ao.sales)}／日 ・ 粗利 ${yen(ao.gross)}／日</div></div>
+   <div class="card net"><h3>差し引き</h3><div class="big">${sg(ai.meals-ao.meals,num)}食</div><div class="sub">売上 ${sg(ai.sales-ao.sales,yen)}／日 ・ 粗利 ${sg(ai.gross-ao.gross,yen)}／日</div></div>
+  </div><p class="hint">売上は1日あたり（単価×食数）。粗利は原価を単価の40％として出しています（売上の60％）。社数は同じ得意先名を1社と数えます。</p></section>`;
+  const tabs=[['month','月ごと'],['rival','競合ごと'],['tanto','担当ごと'],['reason','解約の理由'],['list','一覧']];
+  h+=`<section><div class="tab">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${l}</button>`).join('')}</div><div class="tw">${body(I,O)}</div></section>`;
+  $('app').innerHTML=h;
+  $('f1').onchange=e=>{F.from=e.target.value;draw()};$('f2').onchange=e=>{F.to=e.target.value;draw()};
+  $('f3').onchange=e=>{F.tanto=e.target.value;draw()};$('f4').onchange=e=>{F.rival=e.target.value;draw()};
+  $('clr').onclick=()=>{F={from:'',to:'',tanto:'',rival:''};draw()};$('prt').onclick=()=>print();
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;draw()});
+}
+function rowsBy(I,O,key,label,head){
+  const gi=group(I,key),go=group(O,key),ks=[...new Set(Object.keys(gi).concat(Object.keys(go)))].sort();
+  let t=`<table><tr><th class="l">${head}</th><th>イン 社</th><th>イン 食</th><th>イン 売上</th><th>イン 粗利</th><th>アウト 社</th><th>アウト 食</th><th>アウト 売上</th><th>アウト 粗利</th><th>差し引き 食</th><th>差し引き 売上</th><th>差し引き 粗利</th></tr>`;
+  const line=(name,a,b,cls)=>`<tr${cls?` class="${cls}"`:''}><td class="l">${esc(name)}</td><td>${a.n}</td><td>${num(a.meals)}</td><td>${yen(a.sales)}</td><td>${yen(a.gross)}</td><td>${b.n}</td><td>${num(b.meals)}</td><td>${yen(b.sales)}</td><td>${yen(b.gross)}</td><td>${sg(a.meals-b.meals,num)}</td><td>${sg(a.sales-b.sales,yen)}</td><td>${sg(a.gross-b.gross,yen)}</td></tr>`;
+  ks.forEach(k=>{t+=line(label(k),agg(gi[k]||[]),agg(go[k]||[]))});
+  t+=line('合計',agg(I),agg(O),'sum');
+  return t+'</table>';
+}
+function body(I,O){
+  if(TAB==='month')return rowsBy(I,O,x=>ym(x.day),ymJa,'月');
+  if(TAB==='tanto')return rowsBy(I,O,x=>x.tanto,k=>k,'担当');
+  if(TAB==='rival'){
+    const gi=group(I,x=>x.rival),go=group(O,x=>x.rival),ks=[...new Set(Object.keys(gi).concat(Object.keys(go)))].sort((a,b)=>agg(go[b]||[]).meals+agg(gi[b]||[]).meals-agg(go[a]||[]).meals-agg(gi[a]||[]).meals);
+    let t='<table><tr><th class="l">競合</th><th>取った 社</th><th>取った 食</th><th>取った 売上</th><th>取られた 社</th><th>取られた 食</th><th>取られた 売上</th><th>差し引き 食</th><th>差し引き 売上</th></tr>';
+    ks.forEach(k=>{const a=agg(gi[k]||[]),b=agg(go[k]||[]);t+=`<tr><td class="l">${esc(k)}</td><td>${a.n}</td><td>${num(a.meals)}</td><td>${yen(a.sales)}</td><td>${b.n}</td><td>${num(b.meals)}</td><td>${yen(b.sales)}</td><td>${sg(a.meals-b.meals,num)}</td><td>${sg(a.sales-b.sales,yen)}</td></tr>`});
+    return t+'</table><p class="hint">「取った」＝その会社から花梨に切り替わった得意先（申請の「前取引メーカー」）。「取られた」＝解約してその会社に切り替わった得意先（ストップ処理届の「切替業者」）。「なし」は前に弁当を取っていなかった・やめて弁当自体をやめた分。</p>';
+  }
+  if(TAB==='reason'){
+    const g=group(O,x=>x.reason),ks=Object.keys(g).sort((a,b)=>agg(g[b]).meals-agg(g[a]).meals);
+    let t='<table><tr><th class="l">解約の理由</th><th>件数</th><th>食数</th><th>売上</th><th class="l">中身（得意先：くわしく）</th></tr>';
+    ks.forEach(k=>{const a=agg(g[k]);t+=`<tr><td class="l">${esc(k)}</td><td>${g[k].length}</td><td>${num(a.meals)}</td><td>${yen(a.sales)}</td><td class="l" style="white-space:normal">${g[k].map(x=>esc(x.name)+'：'+esc(x.detail||'')).join('<br>')}</td></tr>`});
+    return (ks.length?t+'</table>':'<p class="hint">この条件の解約はありません</p>');
+  }
+  const L=(arr,out)=>arr.slice().sort((a,b)=>a.day<b.day?-1:1).map(x=>`<tr><td class="l">${esc(x.day.replace(/-/g,'/'))}</td><td class="l">${esc(x.tanto)}</td><td class="l">${esc(x.name)}</td><td class="l">${esc(x.rival)}</td>${out?`<td class="l">${esc(x.reason)}</td>`:''}<td>${yen(x.price)}</td><td>${num(x.meals)}</td><td>${yen(x.sales)}</td><td>${yen(x.gross)}</td></tr>`).join('');
+  return `<h2 style="color:var(--in)">イン（${I.length}件）</h2><table><tr><th class="l">取引開始日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">取った相手</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(I,false)}</table>
+  <h2 style="color:var(--out);margin-top:18px">アウト（${O.length}件）</h2><table><tr><th class="l">最終納品日</th><th class="l">担当</th><th class="l">得意先</th><th class="l">切り替え先</th><th class="l">理由</th><th>単価</th><th>食数</th><th>売上</th><th>粗利</th></tr>${L(O,true)}</table>`;
+}
+const c=getCode(); if(c) load(c); else login('');
+</script>
+</body>
+</html>
