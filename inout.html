@@ -38,6 +38,9 @@ tr.sum td{font-weight:800;background:#fafbfc}
 .hint{font-size:14px;color:var(--mute);line-height:1.6}
 .err{color:var(--out);font-weight:700}
 .tab{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.x td.c{cursor:pointer;text-align:center;min-width:5.5em;border:2px solid #fff;border-radius:8px}.x td.c small{display:block;font-size:13px;opacity:.85}.x td.z{text-align:center;color:#c3cbd4}.x th{text-align:center}.x th.l{text-align:left}
+.x td.l,.x th.l{position:sticky;left:0;background:#fff;z-index:1;box-shadow:2px 0 0 var(--line)}.x th.l{background:#f6f8fa;z-index:2}.x tr.sum td.l{background:#fafbfc}
+@media (max-width:600px){.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ctl label{min-width:0}select,input{min-width:0;width:100%;font-size:17px;padding:10px 8px}.ctl button{width:100%}.cards{grid-template-columns:repeat(3,1fr);gap:6px}.card{padding:8px 6px}.card h3{font-size:13px}.big{font-size:18px;line-height:1.3}.sub{font-size:12px;line-height:1.4}main{padding:10px}section{padding:12px}h2{font-size:18px}.tab button{flex:1 1 30%;padding:10px 6px;font-size:16px}}
 .tab button[aria-pressed=true]{background:#14212e;color:#fff;border-color:#14212e}
 @media print{header,.ctl,.tab,button{display:none}body{background:#fff}section{border:none;padding:0}}
 </style>
@@ -54,7 +57,7 @@ const num=n=>Math.round(n).toLocaleString('ja-JP');
 const sg=(n,f)=>n>0?'<span class="p">+'+f(n)+'</span>':n<0?'<span class="m">−'+f(-n)+'</span>':f(0);
 function call(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args})}).then(r=>r.json()).then(j=>{if(j&&j.ok)return j.result;throw new Error((j&&j.error)||'読み込めませんでした')})}
 function getCode(){try{return localStorage.getItem('shinki_code')||''}catch(e){return''}}
-let D=null,F={from:'',to:'',tanto:'',rival:''},TAB='month';
+let D=null,F={from:'',to:'',tanto:'',rival:''},TAB='cross';
 function login(msg){
   $('app').innerHTML=`<section><h2>合言葉を入れてください</h2><div class="ctl"><label>合言葉<input id="code" type="password" autocomplete="current-password"></label><button class="main" id="go">開く</button></div>${msg?`<p class="err">${esc(msg)}</p>`:''}<p class="hint">営業手帳と同じ合言葉です。この画面は勝江さんだけが見られます。</p></section>`;
   $('go').onclick=()=>{const c=$('code').value.trim();if(!c)return;try{localStorage.setItem('shinki_code',c)}catch(e){}load(c)};
@@ -79,19 +82,20 @@ function draw(){
    <label>おわりの月<select id="f2"><option value="">すべて</option>${opt(months,F.to,ymJa)}</select></label>
    <label>担当<select id="f3"><option value="">すべて</option>${opt(tantos,F.tanto)}</select></label>
    <label>競合<select id="f4"><option value="">すべて</option>${opt(rivals,F.rival)}</select></label>
-   <button id="clr">しぼりこみを消す</button><button id="prt">印刷</button></div></section>`;
+   <button id="clr">全部に戻す</button><button id="prt">印刷</button></div></section>`;
   h+=`<section><div class="cards">
-   <div class="card in"><h3>イン（増えた）</h3><div class="big">${ai.n}社 ${num(ai.meals)}食</div><div class="sub">売上 ${yen(ai.sales)}／日 ・ 粗利 ${yen(ai.gross)}／日</div></div>
-   <div class="card out"><h3>アウト（減った）</h3><div class="big">${ao.n}社 ${num(ao.meals)}食</div><div class="sub">売上 ${yen(ao.sales)}／日 ・ 粗利 ${yen(ao.gross)}／日</div></div>
-   <div class="card net"><h3>差し引き</h3><div class="big">${sg(ai.meals-ao.meals,num)}食</div><div class="sub">売上 ${sg(ai.sales-ao.sales,yen)}／日 ・ 粗利 ${sg(ai.gross-ao.gross,yen)}／日</div></div>
-  </div><p class="hint">売上は1日あたり（単価×食数）。粗利は原価を単価の40％として出しています（売上の60％）。社数は同じ得意先名を1社と数えます。</p></section>`;
-  const tabs=[['month','月ごと'],['rival','競合ごと'],['tanto','担当ごと'],['reason','解約の理由'],['list','一覧']];
+   <div class="card in"><h3>イン（増）</h3><div class="big">${ai.n}社 ${num(ai.meals)}食</div><div class="sub">売上 ${yen(ai.sales)}<br>粗利 ${yen(ai.gross)}</div></div>
+   <div class="card out"><h3>アウト（減）</h3><div class="big">${ao.n}社 ${num(ao.meals)}食</div><div class="sub">売上 ${yen(ao.sales)}<br>粗利 ${yen(ao.gross)}</div></div>
+   <div class="card net"><h3>差し引き</h3><div class="big">${sg(ai.meals-ao.meals,num)}食</div><div class="sub">売上 ${sg(ai.sales-ao.sales,yen)}<br>粗利 ${sg(ai.gross-ao.gross,yen)}</div></div>
+  </div><p class="hint">売上・粗利は1日あたり（単価×食数）。粗利は原価を単価の40％として出しています（売上の60％）。社数は同じ得意先名を1社と数えます。</p></section>`;
+  const tabs=[['cross','担当×競合'],['month','月ごと'],['rival','競合ごと'],['tanto','担当ごと'],['reason','解約の理由'],['list','一覧']];
   h+=`<section><div class="tab">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-pressed="${TAB===k}">${l}</button>`).join('')}</div><div class="tw">${body(I,O)}</div></section>`;
   $('app').innerHTML=h;
   $('f1').onchange=e=>{F.from=e.target.value;draw()};$('f2').onchange=e=>{F.to=e.target.value;draw()};
   $('f3').onchange=e=>{F.tanto=e.target.value;draw()};$('f4').onchange=e=>{F.rival=e.target.value;draw()};
   $('clr').onclick=()=>{F={from:'',to:'',tanto:'',rival:''};draw()};$('prt').onclick=()=>print();
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;draw()});
+  document.querySelectorAll('[data-cell]').forEach(b=>b.onclick=()=>{const [t,r]=JSON.parse(b.dataset.cell);F.tanto=t;F.rival=r;TAB='list';draw();window.scrollTo(0,0)});
 }
 function rowsBy(I,O,key,label,head){
   const gi=group(I,key),go=group(O,key),ks=[...new Set(Object.keys(gi).concat(Object.keys(go)))].sort();
@@ -101,7 +105,21 @@ function rowsBy(I,O,key,label,head){
   t+=line('合計',agg(I),agg(O),'sum');
   return t+'</table>';
 }
+function cross(list,col,title,note){
+  if(!list.length)return `<h2 style="color:${col}">${title}</h2><p class="hint">この条件では0件です</p>`;
+  const ts=[...new Set(list.map(x=>x.tanto))],rs=[...new Set(list.map(x=>x.rival))];
+  const tot=k=>agg(list.filter(k)).meals;
+  ts.sort((a,b)=>tot(x=>x.tanto===b)-tot(x=>x.tanto===a));rs.sort((a,b)=>tot(x=>x.rival===b)-tot(x=>x.rival===a));
+  const cell=(t,r)=>agg(list.filter(x=>x.tanto===t&&x.rival===r));
+  let mx=1;ts.forEach(t=>rs.forEach(r=>{mx=Math.max(mx,cell(t,r).meals)}));
+  const rgb=col==='var(--in)'?'31,107,79':'179,38,30';
+  let h=`<h2 style="color:${col}">${title}</h2><table class="x"><tr><th class="l">担当＼競合</th>${rs.map(r=>`<th>${esc(r)}</th>`).join('')}<th>合計</th></tr>`;
+  ts.forEach(t=>{h+=`<tr><td class="l"><b>${esc(t)}</b></td>`+rs.map(r=>{const c=cell(t,r);if(!c.n)return '<td class="z">・</td>';const a=0.12+0.78*c.meals/mx;return `<td class="c" data-cell='${esc(JSON.stringify([t,r]))}' style="background:rgba(${rgb},${a.toFixed(2)});color:${a>0.5?'#fff':'#14212e'}"><b>${num(c.meals)}食</b><small>${c.n}社</small></td>`}).join('')+`<td><b>${num(tot(x=>x.tanto===t))}食</b></td></tr>`});
+  h+=`<tr class="sum"><td class="l">合計</td>${rs.map(r=>`<td>${num(tot(x=>x.rival===r))}食</td>`).join('')}<td>${num(agg(list).meals)}食</td></tr></table><p class="hint">${note}色が濃いマスほど食数が多い。マスを押すと、その得意先の一覧が出ます。</p>`;
+  return h;
+}
 function body(I,O){
+  if(TAB==='cross')return '<p class="hint" style="margin-top:0">表が横に長いときは、指で横にずらして見られます（担当の名前は左に残ります）。</p>'+cross(I,'var(--in)','取ってきた（イン）：だれが・どこから','行が担当、列が取った相手。')+'<div style="height:18px"></div>'+cross(O,'var(--out)','取られた（アウト）：だれの得意先が・どこへ','行が担当、列が切り替え先。');
   if(TAB==='month')return rowsBy(I,O,x=>ym(x.day),ymJa,'月');
   if(TAB==='tanto')return rowsBy(I,O,x=>x.tanto,k=>k,'担当');
   if(TAB==='rival'){
