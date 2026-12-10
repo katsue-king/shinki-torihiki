@@ -1741,5 +1741,49 @@ function eFillShinsei(c){
   });
 })();
 </script>
+<script>
+/* 差し戻しを赤い画面と音で知らせる（2026-12-11 勝江さんの指示）
+   開いたとき・画面に戻ったとき・スマホが鳴ったとき（sw.js から合図）・1分ごとに、まだ見ていない差し戻しを取りに行く。
+   あれば画面いっぱいを赤くして、「見ました」を押すまで音とふるえをくり返す */
+(function(){
+  function code(){try{return (typeof CODE!=='undefined'&&CODE)||(typeof eCode==='function'&&eCode())||localStorage.getItem('adm')||localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||'';}catch(e){return '';}}
+  function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var st=document.createElement('style');
+  st.textContent='@keyframes rejBlink{0%,100%{background:#b3261e}50%{background:#e53935}}#rejAlarm{position:fixed;inset:0;z-index:99999;animation:rejBlink 1s infinite;color:#fff;display:flex;flex-direction:column;padding:24px 18px calc(24px + env(safe-area-inset-bottom));overflow:auto;font-family:inherit}#rejAlarm h2{font-size:30px;margin:8px 0 4px;text-align:center}#rejAlarm .rs{font-size:16px;text-align:center;margin-bottom:14px}#rejAlarm .ri{background:#fff;color:#1d2320;border-radius:14px;padding:14px;margin-bottom:10px}#rejAlarm .ri b{font-size:20px;display:block;margin-bottom:4px}#rejAlarm .ri div{font-size:17px;line-height:1.6;white-space:pre-wrap}#rejAlarm button{margin-top:auto;font-size:22px;font-weight:700;padding:18px;border:0;border-radius:14px;background:#fff;color:#b3261e}';
+  document.head.appendChild(st);
+  var ac=null,loop=null,busy=false,cur=[];
+  function beep(){
+    try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+      var t=ac.currentTime+0.05;[0,0.3,0.6,1.0,1.3,1.6].forEach(function(d,i){var o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=i%2?660:880;
+        g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.25);o.connect(g);g.connect(ac.destination);o.start(t+d);o.stop(t+d+0.27);});
+    }catch(e){}
+    try{navigator.vibrate&&navigator.vibrate([400,200,400,200,800]);}catch(e){}
+  }
+  function close(){var d=document.getElementById('rejAlarm');if(d)d.remove();clearInterval(loop);loop=null;try{navigator.vibrate&&navigator.vibrate(0);}catch(e){}}
+  function show(list){
+    cur=list;var d=document.getElementById('rejAlarm');
+    if(!d){d=document.createElement('div');d.id='rejAlarm';d.setAttribute('role','alertdialog');document.body.appendChild(d);
+      d.addEventListener('pointerdown',function(){beep();},{once:true}); // 音が止められているスマホでも、さわったら鳴る
+    }
+    d.innerHTML='<h2>&#x26A0;&#xFE0F; 差し戻されました</h2><div class="rs">申請が戻ってきました。理由を見て、直してもう一度出してください。</div>'+
+      list.map(function(x){return '<div class="ri"><b>'+h(x.name||'（得意先名なし）')+'</b><div>受付番号 '+h(x.no)+'\n'+h(x.reason)+'</div></div>';}).join('')+
+      '<button type="button" id="rejOk">見ました</button>';
+    d.querySelector('#rejOk').onclick=function(){
+      var c=code(),keys=cur.map(function(x){return x.key;});close();
+      keys.forEach(function(k){google.script.run.withFailureHandler(function(){}).myRejectSeen(c,k);});
+    };
+    beep();if(!loop)loop=setInterval(beep,5000);
+  }
+  function check(){
+    var c=code();if(busy||!c||!window.google||!google.script)return;busy=true;
+    google.script.run.withSuccessHandler(function(l){busy=false;if(l&&l.length)show(l);}).withFailureHandler(function(){busy=false;}).myRejects(c);
+  }
+  window.rejCheck=check;
+  setTimeout(check,1200);setInterval(check,60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+  window.addEventListener('focus',check);
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.t==='push')check();});
+})();
+</script>
 </body>
 </html>
