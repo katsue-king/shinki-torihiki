@@ -80,6 +80,7 @@
 </head>
 <body>
 <header><h1>花梨 営業手帳（管理）</h1><span id="me"></span></header>
+<a href="index.html" id="toEigyo" style="display:block;margin:10px 12px 0;padding:14px;border-radius:12px;background:#1f6b4f;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:18px">&#x270F;&#xFE0F; 新規申請・新規営業・ミッション（営業と同じ画面）</a>
 <main id="app">
   <div class="login">
     <p style="margin-top:0">自分の合言葉を入れてください（営業責任者・エリア長・事務所）</p>
@@ -98,7 +99,7 @@
 const $=s=>document.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const GAS=window.google&&google.script&&google.script.run;
 let CODE='', ROWS=[], rejNo='', STAFFREQ=[];
-try{CODE=localStorage.getItem('adm')||sessionStorage.getItem('adm')||'';}catch(e){}
+try{CODE=localStorage.getItem('adm')||sessionStorage.getItem('adm')||localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||'';}catch(e){} // 営業手帳で入れた合言葉もそのまま使う（2026-12-11）
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
 function call(fn,args,ok){
   if(GAS) google.script.run.withSuccessHandler(ok).withFailureHandler(e=>toast(e.message||e))[fn](...args);

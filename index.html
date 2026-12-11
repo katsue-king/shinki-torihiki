@@ -502,7 +502,7 @@ function sendReg(){
   }).withFailureHandler(e=>{m.innerHTML='<b style="color:var(--warn)">'+esc(e.message||e)+'</b>';}).registerStaff(n,c,r);
 }
 // 合言葉はこのスマホに記憶
-try{const pc=localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code');if(pc)setVal('合言葉',pc);}catch(e){}
+try{const pc=localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||localStorage.getItem('adm');if(pc)setVal('合言葉',pc);}catch(e){} // 管理の画面で入れた合言葉もそのまま使う（2026-12-11）
 document.getElementsByName('合言葉')[0].addEventListener('change',e=>{try{localStorage.setItem('shinki_pass',e.target.value.trim());}catch(_){}whoAmI();});
 if(window.google&&google.script&&google.script.run) google.script.run.withSuccessHandler(a=>{$('#courses').innerHTML=(a||[]).map(c=>`<option value="${esc(c)}">`).join('');}).getCourses();
 whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('GoogleマップURL')}); applyIf();
@@ -1783,6 +1783,18 @@ function eFillShinsei(c){
   document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
   window.addEventListener('focus',check);
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.t==='push')check();});
+})();
+</script>
+<script>
+/* 管理の画面への入口（2026-12-11 勝江さんの指示：アプリは1つで、営業の画面と管理の画面の両方を使えるように）
+   管理の画面を使ったことがある人（部長・エリア長・事務所・勝江さん）にだけ出す */
+(function(){
+  var has=false;try{has=!!localStorage.getItem('adm');}catch(e){}
+  if(!has)return;
+  var a=document.createElement('a');a.href='admin.html';a.id='toKanri';
+  a.style.cssText='display:block;margin:10px 12px 0;padding:14px;border-radius:12px;background:#1565c0;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:18px';
+  a.innerHTML='&#x1F5C2;&#xFE0F; 管理の画面（承認・差し戻し）';
+  var h=document.querySelector('header');h.parentNode.insertBefore(a,h.nextSibling);
 })();
 </script>
 <script src="install.js"></script>
