@@ -87,6 +87,7 @@
 </style>
 </head>
 <body>
+<script>/* 字を大きく（2026-12-17 勝江さんの指示：福田部長は老眼なので大きめに） */try{if(localStorage.getItem('moji')==='big')document.documentElement.style.zoom='1.2';}catch(e){}</script>
 <header><h1>新規取引申請書</h1><div class="prog"><i id="bar"></i></div></header>
 <main id="form"></main>
 <div id="done"><h2>送信しました</h2><p id="doneMsg"></p><button onclick="location.reload()" style="font-size:16px;padding:12px 20px">続けて入力する</button></div>
@@ -470,6 +471,7 @@ function whoAmI(){
       box.innerHTML='<b style="color:var(--acc)">'+esc(r.name)+' さんとして入力します</b>'+(/報告/.test(String(r.role||''))?'　<a href="#" onclick="switchUser();return false">別の人に切りかえる</a>':''); // 一度登録したら切りかえられない。切りかえは勝江さん（報告の役割）だけ（2026-12-17 勝江さんの指示）
       try{localStorage.setItem('shinki_pass',c);localStorage.setItem('shinki_code',c);}catch(e){}
       // 部長・エリア長・事務所などの合言葉なら、管理の画面への入口をすぐ出す（2026-12-17 福田部長のアイフォン用）
+      if(/営業責任者/.test(String(r.role||''))){try{if(localStorage.getItem('moji')!=='big'){localStorage.setItem('moji','big');document.documentElement.style.zoom='1.2';}}catch(e){}}
       if(/営業責任者|社長|報告|エリア長|事務所/.test(String(r.role||''))){try{localStorage.setItem('adm',c);}catch(e){} if(window.showKanri)showKanri();}
     }else if(r.status==='pending'){
       inp.hidden=true;
