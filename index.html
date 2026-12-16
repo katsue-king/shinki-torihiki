@@ -1723,11 +1723,7 @@ function eFillShinsei(c){
 (function(){
   var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-    // アイフォンで通知が使えないときは、わけを画面に出す（2026-12-17 福田部長のアイフォンで白いボタンが出なかったため）
-    try{var ua=navigator.userAgent||'';if(/iPhone|iPad|iPod/.test(ua)){var vm=ua.match(/OS (\d+)_(\d+)/),ver=vm?vm[1]+'.'+vm[2]:'不明',sa=!!navigator.standalone;
-      var d=document.createElement('div');d.style.cssText='margin:8px 12px 0;padding:12px 14px;border-radius:12px;background:#fff3e0;border:2px solid #e65100;color:#4e2600;font-size:17px;line-height:1.5';
-      d.innerHTML=sa?('&#x1F515; このアイフォンは通知が出せません（iOS '+ver+'）。<br>通知は iOS 16.4 から使えます。アイフォンを新しくすると使えます。'):('&#x1F515; 通知のボタンは、ホーム画面の「営業手帳」アイコンから開いたときに出ます（iOS '+ver+'）');
-      var hb=document.querySelector('header');document.addEventListener('DOMContentLoaded',function(){});(document.getElementById('clmBar')||hb).after(d);}}catch(e){}
+    // 通知が使えないスマホでは何も出さない（2026-12-17 勝江さんの指示で「通知が出せません」の表示をなくした。福田部長はラインで知らせ）
     return;
   }
   function code(){try{return (typeof CODE!=='undefined'&&CODE)||(typeof eCode==='function'&&eCode())||localStorage.getItem('adm')||localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||'';}catch(e){return '';}}
