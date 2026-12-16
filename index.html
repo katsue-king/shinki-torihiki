@@ -469,6 +469,8 @@ function whoAmI(){
       inp.hidden=true;
       box.innerHTML='<b style="color:var(--acc)">'+esc(r.name)+' さんとして入力します</b>　<a href="#" onclick="switchUser();return false">別の人に切りかえる</a>';
       try{localStorage.setItem('shinki_pass',c);localStorage.setItem('shinki_code',c);}catch(e){}
+      // 部長・エリア長・事務所などの合言葉なら、管理の画面への入口をすぐ出す（2026-12-17 福田部長のアイフォン用）
+      if(/営業責任者|社長|報告|エリア長|事務所/.test(String(r.role||''))){try{localStorage.setItem('adm',c);}catch(e){} if(window.showKanri)showKanri();}
     }else if(r.status==='pending'){
       inp.hidden=true;
       box.innerHTML='<b style="color:var(--warn)">'+esc(r.name)+' さんの合言葉は、勝江さんの承認待ちです。承認されたら、このままアプリを開くだけで使えます。</b>　<a href="#" onclick="switchUser();return false">入れ直す</a>';
@@ -1788,14 +1790,14 @@ function eFillShinsei(c){
 <script>
 /* 管理の画面への入口（2026-12-11 勝江さんの指示：アプリは1つで、営業の画面と管理の画面の両方を使えるように）
    管理の画面を使ったことがある人（部長・エリア長・事務所・勝江さん）にだけ出す */
-(function(){
-  var has=false;try{has=!!localStorage.getItem('adm');}catch(e){}
-  if(!has)return;
+window.showKanri=function(){
+  if(document.getElementById('toKanri'))return;
   var a=document.createElement('a');a.href='admin.html';a.id='toKanri';
   a.style.cssText='display:block;margin:10px 12px 0;padding:14px;border-radius:12px;background:#1565c0;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:18px';
   a.innerHTML='&#x1F5C2;&#xFE0F; 管理の画面（承認・差し戻し）';
   var h=document.querySelector('header');h.parentNode.insertBefore(a,h.nextSibling);
-})();
+};
+(function(){var has=false;try{has=!!localStorage.getItem('adm');}catch(e){} if(has)showKanri();})();
 </script>
 <script src="install.js"></script>
 </body>
