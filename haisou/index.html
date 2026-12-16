@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花梨 配送の知らせ</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c0392b">
+<link rel="icon" href="icon-192.png">
+<style>
+/* 2026-12-16 配送員さん用：使う人はみんな老眼と思って、字とボタンを大きく。押すのは1回だけ */
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#fff8f0;color:#1d2320;font-size:22px;line-height:1.6}
+header{background:#c0392b;color:#fff;padding:16px;font-size:26px;font-weight:700;text-align:center}
+main{padding:16px;max-width:600px;margin:0 auto}
+.who{font-size:24px;font-weight:700;text-align:center;margin:8px 0 16px}
+button{display:block;width:100%;min-height:96px;font-size:28px;font-weight:700;border:0;border-radius:18px;background:#c0392b;color:#fff;margin:12px 0}
+button.on{background:#2e7d32}
+.msg{font-size:22px;text-align:center;min-height:1.6em;margin:8px 0}
+.box{background:#fff;border-radius:14px;padding:14px;font-size:20px;margin-top:16px}
+.box b{display:block;font-size:21px;margin-bottom:4px}
+</style></head><body>
+<header>&#x1F514; 花梨 配送の知らせ</header>
+<main>
+<div class="who" id="who"></div>
+<button id="b" type="button">このスマホに知らせを出す</button>
+<div class="msg" id="m"></div>
+<div class="box"><b>届く知らせ</b>自分のコースのクレーム・配送ミス／先々の注文・変更／エリア長からの連絡。鳴ったら押すと中身が見られます。</div>
+</main>
+<script>
+var API='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
+var VAPID='BJS662fRZ3US85fgWG1jukqRSNWi_Fk3w-YmutVHOh8swlYv2aQuHFHzCMHRrkZIWg95YW_PsY2AwmjrfTVpUvs';
+function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var q=new URLSearchParams(location.search);
+if(q.get('n')&&q.get('t')){s('hs_n',q.get('n'));s('hs_t',q.get('t'));s('hs_back',q.get('b')||'');history.replaceState(null,'',location.pathname);}
+var N=g('hs_n'),T=g('hs_t'),b=document.getElementById('b'),m=document.getElementById('m');
+document.getElementById('who').textContent=N?N+' さん':'配送手帳の「このスマホに知らせを出す」から開いてください';
+function say(t){m.textContent=t}
+function api(fn,args){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);return j.result})}
+function u8(x){x=x.replace(/-/g,'+').replace(/_/g,'/');x+='===='.slice(x.length%4||4);var r=atob(x),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+var reg=null,on=false;
+function show(){b.textContent=on?'知らせはオン（押すと試しに鳴らす）':'このスマホに知らせを出す';b.className=on?'on':''}
+if(!N){b.disabled=true}
+if(!('serviceWorker' in navigator)||!('PushManager' in window)){say('このスマホでは使えません。エリア長に言ってください');b.disabled=true}
+else navigator.serviceWorker.register('sw.js').then(function(r){reg=r;return r.pushManager.getSubscription()}).then(function(x){on=!!x&&Notification.permission==='granted';show()});
+b.onclick=function(){
+  if(!N||!reg)return;
+  if(on){say('鳴らしています…');api('pushTestHaisou',[N,T]).then(function(){say('送りました。鳴れば大丈夫です')}).catch(function(e){say(e.message)});return}
+  if(Notification.permission==='denied'){say('スマホの設定で通知が止められています。エリア長に言ってください');return}
+  say('準備しています…');
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){say('「許可」を押してください。もう一度ボタンを押せます');return}
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)}).then(function(x){
+      return api('pushSubHaisou',[N,T,JSON.parse(JSON.stringify(x)),navigator.userAgent]).then(function(){on=true;show();say('登録できました。試しに鳴らします…');return api('pushTestHaisou',[N,T])}).then(function(){say('登録できました。鳴れば大丈夫です')});
+    });
+  }).catch(function(e){say('登録できませんでした：'+(e&&e.message||e))});
+};
+</script>
+</body></html>
