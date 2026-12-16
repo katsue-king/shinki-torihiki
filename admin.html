@@ -149,7 +149,7 @@ function render(){
     (d.length?`<h3>その他・最近の申請</h3>`+d.map(card).join(''):'')+`<p style="text-align:center"><button onclick="load()">更新</button></p>`;
 }
 function load(){
-  call('adminList',[CODE],r=>{try{localStorage.setItem('adm',CODE);sessionStorage.setItem('adm',CODE);}catch(e){}$('#me').textContent=r.me+' さん';FLOW=r.flow||{};ROWS=r.rows;render();
+  call('adminList',[CODE],r=>{try{localStorage.setItem('adm',CODE);sessionStorage.setItem('adm',CODE);}catch(e){}try{if(/営業責任者/.test(String(r.roles||''))&&localStorage.getItem('moji')!=='big'){localStorage.setItem('moji','big');document.documentElement.style.zoom='1.2';}}catch(e){} /* ラインのリンクから開いても福田部長は字を大きく（2026-12-17） */$('#me').textContent=r.me+' さん';FLOW=r.flow||{};ROWS=r.rows;render();
     if(GAS) google.script.run.withSuccessHandler(q=>{STAFFREQ=q||[];if(STAFFREQ.length)render();}).withFailureHandler(()=>{}).adminStaffRequests(CODE);});
 }
 function staffDecide(row,ok){
