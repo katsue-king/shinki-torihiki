@@ -467,7 +467,7 @@ function whoAmI(){
     r=r||{};
     if(r.status==='ok'){
       inp.hidden=true;
-      box.innerHTML='<b style="color:var(--acc)">'+esc(r.name)+' さんとして入力します</b>'; // 一度登録したら別の人に切りかえられないようにした（2026-12-17 勝江さんの指示）
+      box.innerHTML='<b style="color:var(--acc)">'+esc(r.name)+' さんとして入力します</b>'+(/報告/.test(String(r.role||''))?'　<a href="#" onclick="switchUser();return false">別の人に切りかえる</a>':''); // 一度登録したら切りかえられない。切りかえは勝江さん（報告の役割）だけ（2026-12-17 勝江さんの指示）
       try{localStorage.setItem('shinki_pass',c);localStorage.setItem('shinki_code',c);}catch(e){}
       // 部長・エリア長・事務所などの合言葉なら、管理の画面への入口をすぐ出す（2026-12-17 福田部長のアイフォン用）
       if(/営業責任者|社長|報告|エリア長|事務所/.test(String(r.role||''))){try{localStorage.setItem('adm',c);}catch(e){} if(window.showKanri)showKanri();}
