@@ -468,6 +468,8 @@ function whoAmI(){
     r=r||{};
     if(r.status==='ok'){
       inp.hidden=true;
+      // 本人のスマホでしか入れないので、覚えたあとは「自分の合言葉」の見出しも出さない（2026-12-17 勝江さんの指示）
+      try{const lb=document.querySelector('[data-k="合言葉"] label');if(lb)lb.style.display="none";}catch(e){}
       box.innerHTML='<b style="color:var(--acc)">'+esc(r.name)+' さんとして入力します</b>'+(/報告/.test(String(r.role||''))?'　<a href="#" onclick="switchUser();return false">別の人に切りかえる</a>':''); // 一度登録したら切りかえられない。切りかえは勝江さん（報告の役割）だけ（2026-12-17 勝江さんの指示）
       try{localStorage.setItem('shinki_pass',c);localStorage.setItem('shinki_code',c);}catch(e){}
       // 部長・エリア長・事務所などの合言葉なら、管理の画面への入口をすぐ出す（2026-12-17 福田部長のアイフォン用）
@@ -483,7 +485,7 @@ function whoAmI(){
     }
   }).withFailureHandler(()=>{box.innerHTML='<b style="color:var(--warn)">合言葉を確かめられませんでした。電波のよいところで開き直してください</b>';}).staffStatus(c);
 }
-function switchUser(){setVal('合言葉','');try{localStorage.removeItem('shinki_pass');localStorage.removeItem('shinki_code');}catch(e){}document.getElementsByName('合言葉')[0].hidden=false;whoAmI();}
+function switchUser(){try{const lb=document.querySelector('[data-k="合言葉"] label');if(lb)lb.style.display="";}catch(e){}setVal('合言葉','');try{localStorage.removeItem('shinki_pass');localStorage.removeItem('shinki_code');}catch(e){}document.getElementsByName('合言葉')[0].hidden=false;whoAmI();}
 // 自分の合言葉をつくる（勝江さんが承認すると使える）
 function openReg(){
   let d=document.getElementById('regBox');
