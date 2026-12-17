@@ -1843,5 +1843,23 @@ window.showKanri=function(){
 (function(){var has=false;try{has=!!localStorage.getItem('adm');}catch(e){} if(has)showKanri();})();
 </script>
 <script src="install.js"></script>
+<script>
+/* 2026-12-17 勝江さんの決定：事務所の動きを、営業手帳を開いてすぐのホームにボタンで出す（勝江さんの合言葉のときだけ。押すと営業日報の画面の一番上の「事務所の動き」へ） */
+(function(){
+  function show(){
+    var ok=false;try{ok=/報告/.test(localStorage.getItem('myrole')||'');}catch(e){}
+    var w=document.getElementById('jimuBar');
+    if(!ok){if(w)w.remove();return;}
+    if(w)return;
+    w=document.createElement('button');w.id='jimuBar';w.type='button';
+    w.innerHTML='&#x1F3E2; 事務所の動き（今日）<span style="float:right">見る ›</span>';
+    w.style.cssText='display:block;width:calc(100% - 24px);margin:8px 12px 0;padding:14px 16px;border:2px solid #0a5fb4;border-radius:12px;background:#eef5fc;color:#0a3d73;font-size:18px;font-weight:700;text-align:left';
+    w.onclick=function(){try{eTab('e');nDay=null;eNippo();}catch(e){}};
+    var after=document.getElementById('bentoBar')||document.getElementById('clmBar')||document.querySelector('header');
+    if(after)after.after(w);
+  }
+  setTimeout(show,800);setInterval(show,5000);
+})();
+</script>
 </body>
 </html>
