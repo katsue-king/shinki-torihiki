@@ -1431,7 +1431,7 @@ let MJ=null;
 function mieruHtml(r){
   MJ=r; const H0=5,H1=20,pos=t=>{const[h,m]=t.split(':').map(Number);return Math.max(0,Math.min(100,(h+m/60-H0)/(H1-H0)*100));};
   const rows=['ファックス','クレーム'].concat(r.staff);
-  const tick=[];for(let h=6;h<=H1;h+=2)tick.push(`<span style="position:absolute;left:${(h-H0)/(H1-H0)*100}%;transform:translateX(-50%);font-size:14px;color:var(--sub)">${h}時</span>`);
+  const tick=[];for(let h=6;h<H1;h+=2)tick.push(`<span style="position:absolute;left:${(h-H0)/(H1-H0)*100}%;transform:translateX(-50%);font-size:14px;color:var(--sub)">${h}時</span>`);
   const fx=r.ev.filter(x=>x.row==='ファックス'),od=fx.filter(x=>x.kind==='order').length;
   const line=name=>{const es=r.ev.map((x,i)=>[x,i]).filter(([x])=>x.row===name);
     return `<div style="display:flex;align-items:center;margin:6px 0"><div style="width:5.5em;flex:none;font-size:17px;font-weight:bold">${eEsc(name)}</div><div style="position:relative;flex:1;height:30px;background:#f1f3f5;border-radius:6px">${es.map(([x,i])=>`<span onclick="mieruPick(${i})" style="position:absolute;left:${pos(x.t)}%;top:4px;width:12px;height:22px;margin-left:-6px;border-radius:4px;background:${MJC[x.kind]||'#868e96'};cursor:pointer"></span>`).join('')}${es.length?'':'<span style="position:absolute;left:8px;top:4px;font-size:14px;color:var(--sub)">記録なし</span>'}</div></div>`;};
