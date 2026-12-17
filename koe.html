@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<title>声メモ</title>
+<link rel="manifest" href="manifest-koe.json">
+<link rel="icon" href="icon-koe-192.png">
+<!-- 2026-12-18 クロード：声メモ（立案者：勝江さん「ボタン1個押したら録って文字になるアプリを作って」）
+     ホーム画面のアイコンを押すと待ち受けが始まり、決めた言葉（始め・終わり）で保存を始める・止める。大きいボタンで待ち受けを止める。
+     話した文が1つ決まるたびに配送手帳の表「声メモ」へ送る（途中で閉じても消えない）。音は残さず、文字だけ送る。 -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Noto Sans JP","Hiragino Sans",sans-serif;background:#f4f1ec;color:#222}
+body{display:flex;flex-direction:column}
+header{padding:14px 18px;background:#1f3b57;color:#fff;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+header small{font-size:15px;font-weight:400;opacity:.85}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:18px;gap:16px;overflow:hidden}
+#btn{width:min(78vw,340px);height:min(78vw,340px);border-radius:50%;border:none;font-size:34px;font-weight:800;color:#fff;background:#1f7a3a;box-shadow:0 8px 24px rgba(0,0,0,.25);touch-action:manipulation}
+#btn.wait{background:#c77700}
+#btn small{font-size:18px;font-weight:600}
+#btn.rec{background:#b3261e;animation:p 1.4s ease-in-out infinite}
+@keyframes p{0%,100%{box-shadow:0 0 0 0 rgba(179,38,30,.55)}50%{box-shadow:0 0 0 22px rgba(179,38,30,0)}}
+#state{font-size:24px;font-weight:700;text-align:center;min-height:1.4em}
+#state.rec{color:#b3261e}
+#live{width:100%;max-width:640px;flex:1;overflow-y:auto;background:#fff;border-radius:14px;padding:14px 16px;font-size:20px;line-height:1.6;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#live p{margin:0 0 8px}
+#live .tmp{color:#888}
+#live .ok::after{content:" ✓";color:#1f7a3a;font-size:16px}
+#live .wait::after{content:" …送信待ち";color:#c77700;font-size:15px}
+#note{font-size:15px;color:#555;text-align:center}
+.err{color:#b3261e;font-weight:700}
+</style>
+</head>
+<body>
+<header>声メモ<small id="cnt"></small></header>
+<main>
+  <button id="btn" type="button">押して<br>始める</button>
+  <div id="state">押すと待ち受けが始まります</div>
+  <div id="live"></div>
+  <div id="note">録るときは、相手に「メモに残します」と一言そえてください</div>
+</main>
+<script>
+(function(){
+var POST='https://script.google.com/macros/s/AKfycbzrIcO22Uxb_USgoQugMuhRH3dpFt8Bith2ngbxRE-oGCvdSu3_dDiGCjroZYB-OLGF5w/exec';
+var q=new URLSearchParams(location.search);
+var KEY=q.get('k')||'';try{if(KEY)localStorage.setItem('koe_k',KEY);else KEY=localStorage.getItem('koe_k')||'';}catch(e){}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var btn=document.getElementById('btn'),st=document.getElementById('state'),live=document.getElementById('live'),cnt=document.getElementById('cnt');
+var rec=null,on=false,sid='',tmpEl=null,n=0;
+// 合言葉で始める・止める（2026-12-18 勝江さん「OKグーグルと言わなくちゃいけないのが嫌。俺が決まった言葉で言えるようにして」）
+// 画面を開いている間は聞きっぱなしにして、始めの言葉を聞いたら保存を始め、終わりの言葉で保存を止める。始めの言葉より前の話は捨てる。
+var W1=q.get('s')||'',W2=q.get('e')||'';
+try{if(W1)localStorage.setItem('koe_s',W1);else W1=localStorage.getItem('koe_s')||'メモ開始';if(W2)localStorage.setItem('koe_e',W2);else W2=localStorage.getItem('koe_e')||'メモ終わり'}catch(e){W1=W1||'メモ開始';W2=W2||'メモ終わり'}
+var saving=false;
+function nz(t){return String(t||'').replace(/[\s　、。,.!！?？]/g,'')}
+var queue=[];try{queue=JSON.parse(localStorage.getItem('koe_q')||'[]')}catch(e){queue=[]}
+function save(){try{localStorage.setItem('koe_q',JSON.stringify(queue))}catch(e){}}
+function now(){var d=new Date(),z=function(x){return('0'+x).slice(-2)};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())}
+function setState(t,c){st.textContent=t;st.className=c||''}
+function showCount(){cnt.textContent=queue.length?('送信待ち '+queue.length):(n?('きょう '+n+'件'):'')}
+function flush(){
+  if(!queue.length||!KEY)return;
+  var batch=queue.slice(0,50);
+  fetch(POST,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:KEY,rows:batch})})
+   .then(function(r){return r.json()}).then(function(j){
+     if(j&&j.ok){queue=queue.slice(batch.length);save();
+       batch.forEach(function(b){var el=document.getElementById('p'+b.id);if(el){el.className='ok'}});n+=batch.length}
+     else if(j&&j.ng==='key'){setState('このリンクでは保存できません（勝江さん専用のリンクで開いてください）','err')}
+     showCount();
+   }).catch(function(){showCount()});
+}
+function addLine(t){
+  var id=Date.now()+''+Math.floor(Math.random()*1000);
+  var p=document.createElement('p');p.id='p'+id;p.className='wait';p.textContent=t;
+  live.appendChild(p);live.scrollTop=live.scrollHeight;
+  queue.push({id:id,t:t,at:now(),sid:sid});save();showCount();flush();
+}
+function heard(t){
+  var z=nz(t),a=z.indexOf(nz(W1)),b=z.indexOf(nz(W2));
+  if(!saving){ if(a>=0){saving=true;ui();var rest=t.slice(t.indexOf(W1)>=0?t.indexOf(W1)+W1.length:0).trim();if(rest&&nz(rest)!==nz(W2))addLine(rest)} return }
+  if(b>=0){var before=t.indexOf(W2)>=0?t.slice(0,t.indexOf(W2)).trim():'';if(before)addLine(before);saving=false;ui();return}
+  addLine(t);
+}
+function start(){
+  if(!SR){setState('このスマホのブラウザでは聞き取りが使えません（クロームで開いてください）','err');return}
+  if(!KEY){setState('勝江さん専用のリンクで一度開いてください','err');return}
+  sid=now().replace(/[^0-9]/g,'').slice(2,14);
+  rec=new SR();rec.lang='ja-JP';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=function(ev){
+    var interim='';
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      var r=ev.results[i],t=r[0].transcript.trim();
+      if(r.isFinal){if(t)heard(t)}else interim+=t;
+    }
+    if(interim){if(!tmpEl){tmpEl=document.createElement('p');tmpEl.className='tmp';live.appendChild(tmpEl)}tmpEl.textContent=interim;live.scrollTop=live.scrollHeight}
+    else if(tmpEl){tmpEl.remove();tmpEl=null}
+  };
+  rec.onerror=function(ev){
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){on=false;ui();setState('マイクを「許可」してください','err')}
+  };
+  rec.onend=function(){if(tmpEl){var t=tmpEl.textContent.trim();tmpEl.remove();tmpEl=null;if(t)addLine(t)} if(on){try{rec.start()}catch(e){setTimeout(function(){if(on)try{rec.start()}catch(e2){}},300)}}};
+  try{rec.start();on=true}catch(e){on=false}
+  ui();
+}
+function stop(){on=false;saving=false;try{rec&&rec.stop()}catch(e){}ui();flush()}
+function ui(){
+    if(on&&saving)setState('● 保存中　「'+W2+'」で止まります','rec');
+  else if(on)setState('待ち受け中　「'+W1+'」と言うと保存が始まります','');
+  else if(st.className!=='err')setState('押すと待ち受けが始まります');
+  btn.innerHTML=on?(saving?'保存中<br><small>押すと止める</small>':'待ち受け<br><small>押すと止める</small>'):'押して<br>始める';
+  btn.className=on?(saving?'rec':'wait'):'';
+  try{if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}catch(e){}
+}
+btn.addEventListener('click',function(){on?stop():start()});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')flush()});
+window.addEventListener('online',flush);
+setInterval(flush,15000);
+showCount();flush();
+// ホーム画面のアイコンから開いたときは、すぐ待ち受けを始める（できないスマホでは大きいボタンを押す）
+if(q.get('auto')!=='0'){setTimeout(function(){if(!on)start()},400)}
+})();
+</script>
+</body>
+</html>
