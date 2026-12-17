@@ -1426,23 +1426,23 @@ async function eNippo(day){
   window.scrollTo(0,0);
 }
 // ----- 事務所の見える化（勝江さんだけ。2026-12-17）：日報と同じ日の時間の帯 -----
-const MJC={order:'#e8590c',fax:'#868e96',ad:'#ced4da',clm:'#c92a2a',done:'#2b8a3e',jimu:'#1971c2'};
+const MJC={file:'#7048e8',order:'#e8590c',fax:'#868e96',ad:'#ced4da',clm:'#c92a2a',done:'#2b8a3e',jimu:'#1971c2'};
 let MJ=null;
 function mieruHtml(r){
   MJ=r; const H0=5,H1=20,pos=t=>{const[h,m]=t.split(':').map(Number);return Math.max(0,Math.min(100,(h+m/60-H0)/(H1-H0)*100));};
-  const rows=['ファックス','クレーム'].concat(r.staff);
+  const rows=['ファックス','クレーム'].concat(r.staff).concat([...new Set(r.ev.filter(x=>x.kind==='file').map(x=>x.row))]);
   const tick=[];for(let h=6;h<H1;h+=2)tick.push(`<span style="position:absolute;left:${(h-H0)/(H1-H0)*100}%;transform:translateX(-50%);font-size:14px;color:var(--sub)">${h}時</span>`);
   const fx=r.ev.filter(x=>x.row==='ファックス'),od=fx.filter(x=>x.kind==='order').length;
   const line=name=>{const es=r.ev.map((x,i)=>[x,i]).filter(([x])=>x.row===name);
-    return `<div style="display:flex;align-items:center;margin:6px 0"><div style="width:5.5em;flex:none;font-size:17px;font-weight:bold">${eEsc(name)}</div><div style="position:relative;flex:1;height:30px;background:#f1f3f5;border-radius:6px">${es.map(([x,i])=>`<span onclick="mieruPick(${i})" style="position:absolute;left:${pos(x.t)}%;top:4px;width:12px;height:22px;margin-left:-6px;border-radius:4px;background:${MJC[x.kind]||'#868e96'};cursor:pointer"></span>`).join('')}${es.length?'':'<span style="position:absolute;left:8px;top:4px;font-size:14px;color:var(--sub)">記録なし</span>'}</div></div>`;};
+    return `<div style="display:flex;align-items:center;margin:6px 0"><div style="width:7em;flex:none;font-size:16px;font-weight:bold;line-height:1.2">${eEsc(name.replace('ファイル：','📄'))}</div><div style="position:relative;flex:1;height:30px;background:#f1f3f5;border-radius:6px">${es.map(([x,i])=>`<span onclick="mieruPick(${i})" style="position:absolute;left:${pos(x.t)}%;top:4px;width:12px;height:22px;margin-left:-6px;border-radius:4px;background:${MJC[x.kind]||'#868e96'};cursor:pointer"></span>`).join('')}${es.length?'':'<span style="position:absolute;left:8px;top:4px;font-size:14px;color:var(--sub)">記録なし</span>'}</div></div>`;};
   return `<section><h2>事務所の動き<small>勝江さんだけ</small></h2><div class="body">
-  <div style="font-size:17px;margin-bottom:6px">ファックス <b>${fx.length}</b>件（注文 ${od}）・クレーム ${r.ev.filter(x=>x.row==='クレーム').length}件・事務所手帳 ${r.ev.filter(x=>x.kind==='jimu').length}件</div>
-  <div style="display:flex"><div style="width:5.5em;flex:none"></div><div style="position:relative;flex:1;height:20px">${tick.join('')}</div></div>
+  <div style="font-size:17px;margin-bottom:6px">ファックス <b>${fx.length}</b>件（注文 ${od}）・クレーム ${r.ev.filter(x=>x.row==='クレーム').length}件・事務所手帳 ${r.ev.filter(x=>x.kind==='jimu').length}件・ファイルを直した ${r.ev.filter(x=>x.kind==='file').length}件</div>
+  <div style="display:flex"><div style="width:7em;flex:none"></div><div style="position:relative;flex:1;height:20px">${tick.join('')}</div></div>
   ${rows.map(line).join('')}
-  <div style="font-size:14px;color:var(--sub);margin:4px 0">印の色：<span style="color:${MJC.order}">■注文</span>　<span style="color:${MJC.fax}">■その他のファックス</span>　<span style="color:${MJC.clm}">■クレーム</span>　<span style="color:${MJC.done}">■完了</span>　<span style="color:${MJC.jimu}">■手帳で受けた</span>　印を押すと中身が出ます</div>
+  <div style="font-size:14px;color:var(--sub);margin:4px 0">印の色：<span style="color:${MJC.order}">■注文</span>　<span style="color:${MJC.fax}">■その他のファックス</span>　<span style="color:${MJC.clm}">■クレーム</span>　<span style="color:${MJC.done}">■完了</span>　<span style="color:${MJC.jimu}">■手帳で受けた</span>　<span style="color:${MJC.file}">■ファイルを直した</span>　印を押すと中身が出ます</div>
   <div id="mjPick" style="font-size:17px;padding:8px;background:#fff9db;border-radius:6px;min-height:1.5em">印を押してください</div>
   <details style="margin-top:8px"><summary style="font-size:17px;cursor:pointer">時間の順に全部見る（${r.ev.length}件）</summary>${r.ev.map(x=>`<div style="font-size:16px;padding:5px 0;border-bottom:1px solid #eee"><b>${x.t}</b>　${eEsc(x.row)}　${eEsc(x.who)}　<small style="color:var(--sub)">${eEsc(x.what)}</small></div>`).join('')}</details>
-  <div class="hint" style="margin-top:6px">「一日の作業の流れ」（だれがどの表をいつ直したか）は、サーバーのファイルの更新時刻を読む仕組みを足してから出します。電話は記録が無いので、手帳で入れた分だけ出ます。</div>
+  <div class="hint" style="margin-top:6px">📄の行は、サーバーの事務所のフォルダーでファイルを直した時刻です（中身は見ていません）。どのフォルダーがだれの仕事かは確認中です。電話は記録が無いので、手帳で入れた分だけ出ます。</div>
   </div></section>`;
 }
 function mieruPick(i){const x=MJ&&MJ.ev[i];if(!x)return;document.getElementById('mjPick').innerHTML=`<b>${x.t}</b>　${eEsc(x.row)}　<b>${eEsc(x.who)}</b><br>${eEsc(x.what)}`;}
