@@ -465,7 +465,7 @@ function whoAmI(){
   if(!c){inp.hidden=false;box.innerHTML='一人ずつの合言葉（一度入れるとこのスマホに記憶され、次からは入力しなくて大丈夫です）'+regBtn();return;}
   if(!GRUN()){box.innerHTML='<b style="color:var(--acc)">（お試し）営業 山田 さんとして入力します</b>';return;}
   google.script.run.withSuccessHandler(r=>{
-    r=r||{};
+    r=r||{};if(c!==getVal('合言葉'))return; // 2026-12-18 古い合言葉の答えがあとから来ても上書きしない（部長のホームから勝江さんの通行証で開いたとき）
     if(r.status==='ok'){
       inp.hidden=true;
       // 本人のスマホでしか入れないので、覚えたあとは「自分の合言葉」の見出しも出さない（2026-12-17 勝江さんの指示）
@@ -1533,8 +1533,9 @@ function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTC
 (function(){
   const q=new URLSearchParams(location.search);
   if(!q.get('nippo')) return;
-  const k=q.get('k'); if(k){ setVal('合言葉',k); try{localStorage.setItem('shinki_code',k);}catch(e){} }
-  setTimeout(()=>{ eTab('e'); eNippo(); },300);
+  const k=q.get('k'); if(k){ setVal('合言葉',k); try{localStorage.setItem('shinki_code',k);localStorage.setItem('shinki_pass',k);localStorage.removeItem('myrole');}catch(e){} whoAmI(); }
+  // 2026-12-18 勝江さん「事務所の動きボタンを押したら何も出ない」：だれかが分かってから日報を出す（事務所の動きは勝江さんだと分かったときだけ出るため）
+  let n=0;(function go(){ if(k&&n++<30){let r=null;try{r=localStorage.getItem('myrole');}catch(e){} if(r===null){setTimeout(go,300);return;}} eTab('e'); eNippo(); })();
 })();
 // ----- 訪問の時刻と場所（ボタンを押した時だけ。ずっと追いかけることはしない） -----
 function ePos(ms){return new Promise(ok=>{ if(!navigator.geolocation) return ok(null); let done=false; const t=setTimeout(()=>{if(!done){done=true;ok(null);}},ms||6000); navigator.geolocation.getCurrentPosition(p=>{if(!done){done=true;clearTimeout(t);ok({lat:p.coords.latitude,lng:p.coords.longitude});}},()=>{if(!done){done=true;clearTimeout(t);ok(null);}},{enableHighAccuracy:true,timeout:ms||6000,maximumAge:60000}); });}
