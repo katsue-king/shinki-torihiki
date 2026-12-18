@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配送手帳のウィジェットを入れる</title>
+<link rel="icon" href="../icon-techou-192.png">
+<style>
+body{margin:0;font-family:sans-serif;background:#f4f6fb;color:#111}
+header{background:#1a4fb4;color:#fff;padding:16px;font-size:24px;font-weight:700}
+.step{background:#fff;margin:14px;border-radius:16px;padding:16px;box-shadow:0 1px 4px #0002}
+.no{display:inline-block;width:40px;height:40px;border-radius:20px;background:#1a4fb4;color:#fff;text-align:center;line-height:40px;font-size:24px;font-weight:700;margin-right:8px}
+h2{font-size:24px;margin:0 0 10px}
+p{font-size:20px;line-height:1.6;margin:8px 0}
+a.btn{display:block;text-align:center;font-size:26px;font-weight:700;color:#fff;text-decoration:none;padding:20px;border-radius:14px;margin-top:10px}
+.b1{background:#188038}.b2{background:#e37400}
+.ng{background:#fde2e1;color:#b3261e;font-size:22px;padding:16px;margin:14px;border-radius:14px}
+</style></head><body>
+<header>配送手帳のウィジェットを入れる</header>
+<div id="app"></div>
+<script>
+// 2026-12-18 勝江さん「リンクで入れる」：ケーブルなしで配送手帳のウィジェットを入れる。番号は本人の配送手帳のリンクと同じもの
+var u=new URLSearchParams(location.search).get('u')||'';
+var h='';
+if(!/^\d{6}$/.test(u)){h='<div class="ng">このリンクでは入れられません。届いた自分専用のリンクで開いてください。</div>'}
+else{
+h+='<div class="step"><h2><span class="no">1</span>アプリを入れる</h2><p>緑のボタンを押します。下に出る「ダウンロード」が終わったら、それを押して「インストール」を押します。</p><p>「この提供元のアプリを許可」と出たら、許可をオンにして戻ります（最初の1回だけ）。</p><a class="btn b1" href="haisou_techou.apk" download>① アプリを入れる</a></div>';
+h+='<div class="step"><h2><span class="no">2</span>自分の手帳にする</h2><p>入れ終わったら、このページに戻ってオレンジのボタンを押します。</p><a class="btn b2" href="intent://set?u='+u+'#Intent;scheme=karintechou;package=jp.karin.techou;end">② 準備する</a></div>';
+h+='<div class="step"><h2><span class="no">3</span>ホーム画面に置く</h2><p>開いた画面の青いボタン「ホーム画面に置く」を押し、出てきた画面で「追加」を押します。</p><p>これで、ホーム画面に今日のコースと申告の数、ボタンが出ます。</p></div>';
+}
+document.getElementById('app').innerHTML=h;
+</script>
+</body></html>
