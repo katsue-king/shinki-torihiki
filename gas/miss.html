@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><base target="_top"><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#fff7f5;color:#222;font-size:24px;line-height:1.5}
+header{background:#d93025;color:#fff;padding:18px 16px;font-size:30px;font-weight:700;position:sticky;top:0}
+header small{display:block;font-size:20px;font-weight:400;opacity:.95}
+main{padding:14px}h2{font-size:26px;margin:14px 2px 10px}
+.b{display:block;width:100%;min-height:76px;margin:0 0 12px;padding:14px 16px;font-size:26px;font-weight:700;text-align:left;border:3px solid #d93025;border-radius:16px;background:#fff;color:#222}
+.b:active{background:#ffe1dc}.cat{border-color:#1a73e8}.cat:active{background:#e1ecff}
+.back{background:none;border:none;color:#1a73e8;font-size:22px;padding:6px 2px;margin-bottom:6px}
+.ok{background:#e6f4ea;border:3px solid #188038;border-radius:16px;padding:20px;font-size:26px}
+.ok b{font-size:30px;color:#188038;display:block;margin-bottom:8px}
+.err{background:#fce8e6;border:3px solid #d93025;border-radius:16px;padding:16px;font-size:24px}
+.wait{text-align:center;padding:40px 0;font-size:26px}
+</style></head><body>
+<header>ミスをした<small id="sub">得意先を押して、ミスの種類を押すだけ</small></header>
+<main id="m"><div class="wait">読みこんでいます…</div></main>
+<script>
+let P=<?!= P ?>;
+const m=document.getElementById('m'),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=null,pick=null;
+function run(fn,...a){return new Promise((ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>ng(e&&e.message||e))[fn](...a))}
+function err(e){m.innerHTML=`<div class="err">${esc(e)}</div><button class="b" onclick="start()">もう一度</button>`}
+async function start(){m.innerHTML='<div class="wait">読みこんでいます…</div>';try{D=await run('clmMissInit',P.k,P.c);step1()}catch(e){err(e)}}
+function step1(){pick=null;document.getElementById('sub').textContent=(P.c?P.c+'　':'')+'① どこの得意先？';
+ if(!D.cust.length){m.innerHTML=`<h2>コースを押してください</h2>`+D.courses.map(c=>`<button class="b" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{P.c=b.dataset.c;start()});return}
+ m.innerHTML=D.cust.map((c,i)=>`<button class="b" data-i="${i}">${esc(c.n)}</button>`).join('');
+ m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{pick=D.cust[+b.dataset.i];step2()});scrollTo(0,0)}
+function step2(){document.getElementById('sub').textContent='② どんなミス？（押したらすぐ送ります）';
+ m.innerHTML=`<button class="back" onclick="step1()">← 得意先をえらびなおす</button><h2>${esc(pick.n)}</h2>`+D.cats.map(c=>`<button class="b cat" data-k="${esc(c)}">${esc(c)}</button>`).join('');
+ m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>send(b.dataset.k));scrollTo(0,0)}
+async function send(cat){m.innerHTML='<div class="wait">送っています…</div>';
+ try{const r=await run('clmMissSave',P.k,{cust:pick.n,cd:pick.cd,cat:cat,name:P.n,course:P.c});
+  if(r.dup){done(cat,r,'');return} why(cat,r)}
+ catch(e){err(e)}}
+function done(cat,r,w){document.getElementById('sub').textContent='送りました';
+  m.innerHTML=`<div class="ok"><b>送りました</b>${esc(pick.n)}<br>${esc(cat)}${w?'<br>原因：'+esc(w):''}<br><br>${r.dup?'さっき同じものを送っています。':'エリア長と担当の営業に知らせました。<br>営業が30分以内に得意先へ連絡します。'}</div><button class="b" onclick="step1()">ほかにもミスがある</button>`}
+function why(cat,r){document.getElementById('sub').textContent='③ なんで起きた？（1つ押すだけ）';
+  m.innerHTML=`<div class="ok" style="padding:14px;font-size:22px"><b style="font-size:24px;margin:0">送りました</b>エリア長と担当の営業に知らせました。</div><h2>なんで起きた？</h2><p style="font-size:20px;margin:0 2px 12px;color:#555">責めるためではなく、仕組みを直すために聞いています。</p>`+['急いでいた','知らなかった','うっかり'].map(w=>`<button class="b cat" data-w="${w}">${w}</button>`).join('');
+  m.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>b.dataset.w==='うっかり'?where(cat,r):saveWhy(cat,r,b.dataset.w,''));scrollTo(0,0)}
+function where(cat,r){document.getElementById('sub').textContent='④ どこで気づかなかった？';
+  m.innerHTML=`<button class="back" id="bk">← 原因をえらびなおす</button><h2>うっかり：どこで気づかなかった？</h2>`+['積み込みの時','配る時','回収の時'].map(w=>`<button class="b cat" data-p="${w}">${w}</button>`).join('');
+  document.getElementById('bk').onclick=()=>why(cat,r);
+  m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>saveWhy(cat,r,'うっかり',b.dataset.p));scrollTo(0,0)}
+async function saveWhy(cat,r,w,p){m.innerHTML='<div class="wait">送っています…</div>';
+  try{await run('clmMissWhy',P.k,{no:r.no,why:w,where:p});done(cat,r,w+(p?'（'+p+'）':''))}
+  catch(e){m.innerHTML=`<div class="err">${esc(e)}</div><button class="b" id="again">原因をもう一度えらぶ</button>`;document.getElementById('again').onclick=()=>why(cat,r)}}
+start();
+</script></body></html>

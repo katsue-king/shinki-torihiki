@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クレーム即時対応</title>
+<style>
+:root{--bg:#f4f8fb;--card:#fff;--ink:#10223a;--mute:#5a6b80;--sky:#4fb3e8;--hot:#ff7a1a;--line:#dbe4ec;--ok:#1d7a4f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:8px 14px;font-weight:700}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{background:#10223a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+.top b{font-size:18px}.top small{opacity:.8;margin-left:8px}
+.test{background:#fff3cd;color:#6b4e00;font-size:14px;padding:8px 16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:4}
+.tabs button{border:0;border-radius:0;color:var(--mute)}
+.tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -4px 0 var(--sky)}
+main{max-width:640px;margin:auto;padding:16px}
+.alert{background:var(--hot);color:#fff;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.alert b{display:block;font-size:18px}
+.alert button{width:100%;margin-top:10px;background:#fff;color:var(--hot);border:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips button{min-height:40px;border-radius:99px}
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.item{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:400}
+.item .h{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:17px}
+.item small{color:var(--mute);font-size:14px}
+.st{font-size:13px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap;align-self:flex-start}
+.s0{background:var(--hot);color:#fff}.s1{background:#ffe3cc;color:#7a3300}.s2{background:#d4ecfa;color:#0e4a70}.s3{background:#d6f2e3;color:#145a39}
+label{display:block;font-weight:700;margin:16px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+.go{width:100%;background:var(--hot);color:#fff;border:0;font-size:17px;margin-top:18px}
+.go.blue{background:#10223a}
+.go:disabled{opacity:.45}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.sug{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:6px;max-height:300px;overflow:auto}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}
+.sug small{color:var(--mute)}
+.picked{background:#eaf6fd;border:1px solid #bfe3f7;border-radius:12px;padding:10px 12px;margin-top:8px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.kv{display:grid;grid-template-columns:6.5em 1fr;gap:6px 10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap}.kv a{color:#0e5c8a;font-weight:700;font-size:17px}
+.tl{list-style:none;margin:16px 0 0;padding:0 0 0 4px;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 16px}
+.tl li::before{content:"";position:absolute;left:-9px;top:7px;width:13px;height:13px;border-radius:50%;background:var(--sky)}
+.tl time{color:var(--mute);font-size:13px;margin-right:6px}
+.back{border:0;background:none;color:#0e5c8a;padding:0;min-height:40px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#10223a;color:#fff;border-radius:12px;padding:12px 18px;max-width:90%;z-index:9;display:none}
+.err{color:#b3261e;font-weight:700;margin-top:10px}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.ph span,.ph a{position:relative;display:block}.ph img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block;background:#eee}
+.ph span button{position:absolute;top:-8px;right:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:#10223a;color:#fff;border:0;font-size:16px;line-height:1}
+.phadd{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border:2px dashed var(--sky);border-radius:10px;color:#0e5c8a;font-weight:700;font-size:13px;text-align:center;margin:0;cursor:pointer;padding:6px}
+.gen{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;counter-reset:g}
+.gen li{counter-increment:g;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--mute)}
+.gen li::before{content:counter(g) '. '}
+.gen li.done{color:var(--ink);background:#eef7f1;border-color:#bfe3cc}
+.gen li.now{color:#fff;background:var(--hot);border-color:var(--hot);font-weight:700}
+.gnow{background:#fff;border:2px solid var(--hot);border-radius:14px;padding:12px 14px;font-size:19px;font-weight:700}.gnow small{display:block;font-size:14px;color:var(--mute);font-weight:400}
+.big{display:grid;gap:10px}.big button{min-height:60px;font-size:18px;text-align:left}
+.big button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{min-width:5.5em;min-height:54px;font-size:18px}.pick button[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.gpan{background:#fff8f1;border:2px solid var(--hot);border-radius:14px;padding:12px 14px;margin-top:12px}
+.gpan input[type=date]{width:100%;font-size:20px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;min-height:54px}
+.link2{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--mute);text-decoration:underline;font-weight:400}
+.gnow.ok{border-color:var(--ok)}.donemsg{color:var(--ok);font-weight:700;margin:8px 0 0}
+summary{cursor:pointer;min-height:40px}
+.mfg{background:#fff;border:2px solid #10223a;border-radius:16px;padding:14px 14px 6px;margin-top:18px}
+.mfg h3{margin:0 0 4px;font-size:18px}.mfg .sub{font-size:14px;color:var(--mute);margin:0 0 10px}
+.bar{height:10px;border-radius:99px;background:#e6edf3;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps>li{border:1px solid var(--line);border-radius:12px;background:#f7f9fb}
+.steps>li>button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;min-height:52px;border-radius:12px;padding:8px 12px;font-weight:700}
+.steps .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#dbe4ec;color:var(--mute);font-size:15px}
+.steps .tx{flex:1}.steps .tx small{display:block;font-weight:400;color:var(--mute);font-size:13px;white-space:pre-wrap}
+.steps li.done{background:#eef7f1;border-color:#bfe3cc}.steps li.done .n{background:var(--ok);color:#fff}
+.steps li.now{background:#fff;border:2px solid var(--hot)}.steps li.now .n{background:var(--hot);color:#fff}
+.steps li.lock{opacity:.55}
+.steps .form{padding:0 12px 12px}.steps .form label:first-child{margin-top:4px}
+.steps .tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--hot);color:#fff;white-space:nowrap}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=date],input[type=number]{width:100%;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}
+.sample{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.sample figure{margin:0}.sample img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#eee;display:block}.sample figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.mst{font-size:13px;font-weight:700;color:#0e4a70}
+
+#bp{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px}
+#bp h3{margin:0 0 4px;font-size:22px}
+.bfig{position:relative;margin:0 auto;max-width:calc(60vh*.758)}
+.bfig img{display:block;width:100%;border-radius:12px;border:1px solid var(--line)}
+.bxo{position:absolute;min-height:0;padding:0;border:3px solid rgba(255,255,255,.95);background:rgba(16,34,58,.15);border-radius:8px;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.bxo span{background:rgba(16,34,58,.88);color:#fff;font-size:17px;line-height:1.3;padding:3px 7px;border-radius:6px;margin:3px;white-space:normal;text-align:center}
+.bxo:hover{background:rgba(255,255,255,.25)}
+.bxo[aria-pressed=true]{border:4px solid #e3261b;background:rgba(227,38,27,.2)}
+.bxo[aria-pressed=true] span{background:#e3261b}
+.bxo select{width:100%;font-size:17px;min-height:40px;margin:auto 2px 2px}
+.okl{margin-top:10px}.okl button{font-size:18px}
+.okz{background:#fff1ef;border:2px solid #e3261b;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:20px;font-weight:700;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sample .mk{position:relative;display:block}.sample .mk img{aspect-ratio:auto;object-fit:contain}.sample .mk i{position:absolute;border:4px solid #e3261b;border-radius:6px;box-shadow:0 0 0 2px #fff}
+@media(min-width:1100px){body.nw main{max-width:1320px;display:grid;grid-template-columns:minmax(420px,1fr) 640px;gap:28px;align-items:start}body.nw #bp{position:sticky;top:90px;margin:0}body.nw .bfig{max-width:calc((100vh - 330px)*.758)}}
+</style>
+</head>
+<body>
+<div class="top"><b id="who">クレーム即時対応</b><small id="role"></small></div>
+<div class="test" id="test" hidden>試運転中です：お知らせは勝江さんにだけ届きます（本来の宛先は文の頭に出ます）</div>
+<div class="tabs" id="tabs" hidden><button data-t="list" aria-pressed="true">案件</button><button data-t="new" aria-pressed="false">クレームを入れる</button></div>
+<main id="main"><p class="empty">読み込んでいます…</p></main>
+<div class="msg" id="msg"></div>
+<script>
+{
+let BN,bnFix=false;let code='',init=null,cases=[],tab='list',open=null,filter='すべて',busy=false,mfOpen=null,mf={},mfPh=[],sample={};
+let d={kind:'製造クレーム',cat:'',cust:null,detail:'',eig:'',area:'',course:'',sel:{},taker:'',photos:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stc=s=>({未確認:'s0',確認済み:'s1',対応中:'s2',完了:'s3'}[s]||'s1');
+const toast=t=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2600)};
+const run=(fn,...a)=>new Promise((ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>ng(e&&e.message||String(e)))[fn](...a));
+const short=n=>String(n||'').split(/\s/)[0];
+
+function login(err){$('tabs').hidden=true;$('main').innerHTML=`<h2>合言葉を入れてください</h2><p class="hint">新規取引アプリと同じ合言葉です。</p><input type="password" id="k" autocomplete="off"><button class="go blue" id="kgo">ひらく</button>${err?`<p class="err">${esc(err)}</p>`:''}`;}
+async function start(k){code=k;$('main').innerHTML='<p class="empty">読み込んでいます…</p>';
+ try{init=await run('clmInit',code);try{localStorage.setItem('clm_k',code)}catch(_){}
+  $('who').textContent=init.me.name;$('role').textContent=init.me.role+(init.me.area?`（${init.me.area}）`:'');$('test').hidden=init.live;$('tabs').hidden=false;await load();}
+ catch(e){login(e)}}
+async function load(){try{cases=await run('clmList',code)}catch(e){toast(e)}draw()}
+
+function listView(){const mine=cases.filter(c=>(c.mine||c.canOk)&&c['状態']==='未確認');
+ const wait=init.me.mfg?cases.filter(c=>c.mfg&&c.mfg.step===0&&c['状態']!=='完了'):[];
+ let h=wait.map(c=>`<div class="alert" role="alert" style="background:#10223a"><b>製造クレーム：受け取り待ち</b>${esc(c['企業名'])}（${esc(c['内容'])}）<br>現物か写真を受け取ったら「受け取った」を押してください<button data-o="${c['番号']}" style="color:#10223a">開いて製造の調べを始める</button></div>`).join('')+mine.map(c=>`<div class="alert" role="alert"><b>緊急ミッション：クレーム発生</b>${esc(c['企業名'])}（${esc(c['内容'])}）<br>すぐ確認してください<button data-o="${c['番号']}">開いて確認する</button></div>`).join('');
+ const fs=['すべて','未確認','対応中','完了'];h+=`<div class="chips">${fs.map(f=>`<button data-f="${f}" aria-pressed="${filter===f}">${f}</button>`).join('')}</div>`;
+ const v=cases.filter(c=>filter==='すべて'||(filter==='対応中'?['確認済み','対応中'].includes(c['状態']):c['状態']===filter));
+ h+=v.length?v.map(c=>`<button class="item" data-o="${c['番号']}"><span class="h"><span>${esc(c['企業名'])}</span><span class="st ${stc(c['状態'])}">${esc(c['状態'])}</span></span><small>番号 ${c['番号']}　${esc(c['種類'])}・${esc(c['内容'])}　担当 ${esc(short(c['営業対応']))}　${esc(c['発生日時'])}${c['催促']?'　催促済み':''}${c['現物の所在']===init.gen[0]?'　<b style="color:#b3261e">現物 回収待ち</b>':''}${c.mfg?`<br><span class="mst">製造 ${c.mfg.step}/${init.mfgSteps.length}　${esc(c.mfg.st)}</span>`:''}</small></button>`).join(''):`<p class="empty">いま見られる案件はありません。${/営業/.test(init.me.role)&&!init.me.all?'<br>自分が担当の案件だけが出ます。':''}</p>`;
+ return h;}
+let missCause=''; // 2026-12-15 台本2番：配送ミスの原因
+function missBox(c){return `<label>ミスの原因（1つ押す）</label><div class="acts">${(init.causes||[]).map(a=>`<button data-cause="${esc(a)}" aria-pressed="${missCause===a}">${esc(a)}</button>`).join('')}</div><label for="prev">次から防ぐ一手（だれが・何を変えるか）</label><textarea id="prev" placeholder="例：積み込みの時に、班長と数を声に出して確かめる"></textarea>`}
+function caseView(c){const st=c['状態'];
+ let h=`<button class="back" data-back>← 案件にもどる</button><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:6px 0">${esc(c['企業名'])}</h2><span class="st ${stc(st)}">${esc(st)}</span></div>
+ <dl class="kv"><dt>番号</dt><dd>${c['番号']}</dd><dt>種類</dt><dd>${esc(c['種類'])}・${esc(c['内容'])}</dd><dt>くわしく</dt><dd>${esc(c['内容詳細'])}</dd><dt>コース</dt><dd>${esc(c['コース']||'—')}</dd><dt>入れた人</dt><dd>${esc(c['入れた人'])}${c['受けた人']?`（受けた人：${esc(c['受けた人'])}）`:''}　${esc(c['発生日時'])}</dd><dt>担当営業</dt><dd>${esc(c['営業対応'])}</dd>${c['とった対応']?`<dt>とった対応</dt><dd>${esc(c['とった対応'])}</dd>`:''}${c['結果']?`<dt>結果</dt><dd>${esc(c['結果'])}</dd>`:''}</dl>`;
+ if((c.mine||c.canOk)&&st==='未確認')h+=`<button class="go" data-do="ok">確認した</button>`+(c.mine?'':`<p class="hint">担当の ${esc(c['営業対応'])} さんの代わりに確認できます。だれか1人が押せば知らせが止まります</p>`);
+ if(c.mine&&st!=='完了')h+=`<label>対応を選ぶ${st==='対応中'?'（足すこともできます）':''}</label><div class="acts">${init.acts.map(a=>`<button data-act="${esc(a)}">${esc(a)}</button>`).join('')}</div>`;
+ if(c.mine&&st==='対応中')h+=`<label for="mid">途中の報告（関係者にすぐ届きます）</label><textarea id="mid" placeholder="例：先方の総務課長に電話でおわび。明日の朝に訪問の約束"></textarea><button class="go blue" data-do="mid">途中の報告を送る</button>
+  ${c['種類']==='配送ミス'?missBox(c):''}<label for="res">結果（対応した）</label><textarea id="res" placeholder="例：訪問しておわび済み。製造部で原因を確認し指導。取引は続く"></textarea><button class="go" data-do="done">対応した（完了して記録に残す）</button>`;
+ if(!c.mine||st==='完了')h+=`<p class="hint">担当（${esc(c['営業対応'])}）が対応します。進み具合はこの画面に出ます。</p><label for="cm">ひとこと送る</label><textarea id="cm" placeholder="例：製造部で同じ日のものを確認します"></textarea><button class="go blue" data-do="cm">送る</button>`;
+ const ps=pid(c['写真']);h+=`<h3 style="margin-top:22px">写真${ps.length?`（${ps.length}枚）`:''}</h3>${ps.length?`<div class="ph">${ps.map((p,i)=>`<a href="${plink(p)}" target="_blank"><img src="${psrc(p)}" alt="写真${i+1}" loading="lazy"></a>`).join('')}</div>`:'<p class="hint">まだありません</p>'}${photoPicker(addPh,'ap')}${addPh.length?`<button class="go blue" data-do="photo">この写真を足して関係者に知らせる（${addPh.length}枚）</button>`:''}`;
+ h+=genView(c)+`<h3 style="margin-top:22px">得意先の情報</h3>${infoCard(custOf(c['企業名']))||'<p class="hint">情報が見つかりません</p>'}<h3 style="margin-top:22px">経過</h3><ul class="tl">${c.log.map(x=>`<li><time>${esc(x.t)}</time><b>${esc(short(x.w))}</b>　${esc(x.x)}</li>`).join('')}</ul>`;return h;}
+// 2026-12-17 勝江さんの指示（1-4）：クレームの電話を受けながら、左の今日の華弁当の写真のマスを押すとおかずの名前が入る。マスはAIが毎朝決める（外れたら直せる）
+const pos=b=>`left:${(b.x*100).toFixed(1)}%;top:${(b.y*100).toFixed(1)}%;width:${(b.w*100).toFixed(1)}%;height:${(b.h*100).toFixed(1)}%`;
+function bentoPick(){if(d.kind!=='製造クレーム')return '';
+ if(BN===undefined){BN=null;run('bentoDay',code).then(r=>{BN=r||{photos:[]};if(tab==='new'&&!open)draw()}).catch(()=>{BN={photos:[]};if(tab==='new'&&!open)draw()})}
+ if(!BN)return `<aside id="bp"><p class="hint">今日の華弁当の写真を読んでいます…</p></aside>`;
+ const p=(BN.photos||[])[0];if(!p)return `<aside id="bp"><p class="hint">今日の華弁当の写真はまだありません（毎朝8時10分ごろ入ります）</p></aside>`;
+ const md=String(BN.day).slice(5).replace('-','月').replace(/^0/,'')+'日';
+ const names=String(p.cap||'').split('\n').map(x=>x.trim()).filter(x=>/^・/.test(x)).map(x=>x.replace(/^・\s*/,''));
+ const mp=p.map||[];
+ const bx=mp.map((b,i)=>bnFix?`<div class="bxo" style="${pos(b)}"><select data-bxi="${i}" aria-label="このマスのおかず">${[...new Set([b.n,...names,'ライス'])].map(n=>`<option ${n===b.n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`:`<button class="bxo" data-okz="${esc(b.n)}" aria-pressed="${d.okazu===b.n}" style="${pos(b)}" title="${esc(b.n)}"><span>${esc(b.n)}</span></button>`).join('');
+ const list=[...new Set([...mp.map(b=>b.n),...names])];
+ return `<aside id="bp"><h3>🍱 ${BN.exact?'今日':'いちばん新しい'}の華弁当（${esc(md)}）</h3><p class="hint" style="margin:0 0 8px">${mp.length?'おかずのマスを押すと、名前が入ります':'おかずの名前を押すと入ります'}</p><div class="bfig"><img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(p.id)}&sz=w1200" alt="今日の華弁当の写真">${bx}</div>${list.length?`<div class="seg okl">${list.map(n=>`<button data-okz="${esc(n)}" aria-pressed="${d.okazu===n}">${esc(n)}</button>`).join('')}</div>`:''}${mp.length?`<button class="back" data-bfix="1" style="margin-top:10px">${bnFix?'直し終わり':'マスの名前がずれているとき直す'}</button>`:''}</aside>`;}
+const mkName=c=>(String(c['内容詳細']||'').match(/どのおかず：([^／]+)/)||[])[1]||'';
+function mark(c,p){const k=mkName(c),b=k&&(p.map||[]).find(x=>x.n===k);return b?`<span class="mk"><img src="${psrc(p.id)}" alt="見本の写真"><i style="${pos(b)}"></i></span>`:`<img src="${psrc(p.id)}" alt="見本の写真">`}
+function newView(){const c=d.cust,tk=init.takers||[],must=/事務所/.test(init.me.role);
+ return bentoPick()+`<div class="nf">${must||tk.length?`<label>受けた人（だれが連絡を受けたか）${must?'':'（なくてもよい）'}</label><div class="seg">${tk.map(n=>`<button data-taker="${esc(n)}" aria-pressed="${d.taker===n}">${esc(n)}</button>`).join('')}</div><input type="text" id="tk" placeholder="${tk.length?'上にいないときは名前を書く':'名前を書く'}" value="${tk.includes(d.taker)?'':esc(d.taker)}" style="margin-top:8px">`:''}
+ <label>種類</label><div class="seg">${Object.keys(init.cats).map(k=>`<button data-kind="${k}" aria-pressed="${d.kind===k}">${k}</button>`).join('')}</div>
+ <label for="q">得意先</label>${c?`<div class="picked"><b>${esc(c.n)}</b>　<small>番号 ${esc(c.cd)}</small>${infoCard(c)}<button class="back" data-unpick>選び直す</button></div>`:pickView()}
+ <label>内容</label><div class="seg">${init.cats[d.kind].map(x=>`<button data-cat="${x}" aria-pressed="${d.cat===x}">${x}</button>`).join('')}</div>
+ <h3 style="margin:22px 0 0;font-size:18px">くわしく（えらぶ）</h3>${(DET[d.kind]||[]).map(([k,...opts])=>{if(k==='どこに入っていた'){opts=WH[d.sel['どの商品']]||[];if(!opts.length)return `<label>どこに入っていた（おかず？ライス？）</label><p class="hint" style="margin:4px 0 0">上で商品を選ぶと出ます</p>`}return `<label>${k==='どこに入っていた'?'どこに入っていた（おかず？ライス？）':k}</label><div class="seg">${opts.map(o=>`<button data-sel="${k}" data-v="${o}" aria-pressed="${d.sel[k]===o}">${o}</button>`).join('')}</div>`}).join('')}
+${d.kind==='製造クレーム'?(d.okazu?`<div class="okz">どのおかず：${esc(d.okazu)}<button class="back" data-okz="${esc(d.okazu)}">取り消す</button></div>`:'<p class="hint" style="margin-top:12px">どのおかずかは、写真のマスを押すと入ります</p>'):''}
+  <label>写真（あれば。5枚まで。カメラで撮る・スマホの写真から選ぶ）${d.sel['現物']==='写真あり'&&!d.photos.length?'<b style="color:#b3261e">　← 写真ありなので入れてください</b>':''}</label>${photoPicker(d.photos,'np')}
+ <label for="dt">ほかにあれば（なくてもよい）</label><textarea id="dt" placeholder="例：配送員の名前、どのおかずか、数など">${esc(d.detail)}</textarea>
+ <label for="eg">担当の営業（知らせる人）</label><select id="eg"><option value="">選んでください</option>${init.sales.map(n=>`<option ${d.eig===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
+ <p class="hint">${c&&c.eig?`${esc(c.city)}の担当（${esc(short(c.eig))}）を自動で選びました。ちがうときは選び直せます。`:c?'この得意先の地域は担当が決まっていません。営業を選んでください。':'得意先を選ぶと、地域の担当営業が自動で入ります。'}${d.kind==='配送ミス'?'<br>配送ミスは、その営業所のエリア長にも届きます。':'<br>製造クレームは、工場長にも届きます。'}</p>
+ <button class="go" id="send" ${ready()?'':'disabled'}>送る（担当にすぐ届く）</button></div>`;}
+const today=()=>{const t=new Date(Date.now()+9*3600e3);return t.toISOString().slice(0,10)};
+const ymd=s=>{const m=String(s||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:''};
+const segQ=(name,opts,v)=>`<div class="seg">${opts.map(o=>`<button data-mf="${name}" data-v="${esc(o)}" aria-pressed="${v===o}">${esc(o)}</button>`).join('')}</div>`;
+function mfgDone(c,i){const m=c.mfg,k=init.mfgSteps[i].k,L=(a,b)=>b?`${a}${b}`:'';
+ return ({recv:L('',m['受け取った物'])+L('　',m['受け取った人'])+L('　',m['受け取った日時']),
+  look:L('',m['現物の正体'])+L('（',m['大きさ・色・材質']&&m['大きさ・色・材質']+'）')+L('\n',m['現物の調べ']),
+  rec:L('製造日 ',m['製造日'])+L('　',m['盛り付けの班・担当'])+L('\n食材 ',m['使った食材・ロット'])+L('\nほかの苦情 ',m['同じ日のほかの苦情'])+L('\n',m['製造記録のメモ']),
+  cause:L('',m['原因の区分'])+L('\n',m['原因くわしく']),now:m['その場の対策'],
+  prev:L('',m['再発防止'])+L('\n',m['再発防止の開始日']&&m['再発防止の開始日']+'から')+L('　',m['再発防止の担当']),
+  tell:L('',m['伝えた日'])+L('　',m['伝えた方法'])+L('　',m['伝えた人数']&&m['伝えた人数']+'人'),
+  ans:m['営業への回答']})[k]||'';}
+function mfgDefault(c,k){const m=c.mfg,O=init.mfgOpts;
+ if(k==='recv')return{what:m['受け取った物']||(c['現物の所在']==='工場長に渡した'||c['現物の所在']==='原因を調べ中'?O.recvWhat[0]:pid(c['写真']).length?O.recvWhat[1]:'')};
+ if(k==='look')return{what:m['現物の正体']||({'異物混入ビニール':'ビニール片','毛髪混入':'髪の毛','昆虫混入':'虫'}[c['内容']]||''),size:m['大きさ・色・材質']||'',memo:m['現物の調べ']||''};
+ if(k==='rec')return{day:ymd(m['製造日'])||ymd(c['発生日時']),line:m['盛り付けの班・担当']||'',lot:m['使った食材・ロット']||'',same:m['同じ日のほかの苦情']||'',memo:m['製造記録のメモ']||''};
+ if(k==='cause')return{kind:m['原因の区分']||'',memo:m['原因くわしく']||''};
+ if(k==='now')return{memo:m['その場の対策']||''};
+ if(k==='prev')return{memo:m['再発防止']||'',from:ymd(m['再発防止の開始日'])||today(),who:m['再発防止の担当']||''};
+ if(k==='tell')return{how:m['伝えた方法']||'',day:ymd(m['伝えた日'])||today(),n:m['伝えた人数']||''};
+ if(k==='ans')return{memo:m['営業への回答']||[m['原因くわしく']&&`原因：${m['原因くわしく']}`,m['その場の対策']&&`すぐに行ったこと：${m['その場の対策']}`,m['再発防止']&&`これからの対策：${m['再発防止']}${m['再発防止の開始日']?`（${m['再発防止の開始日']}から）`:''}`,m['伝えた日']&&`${m['伝えた日']}に製造の全員へ周知しました。`].filter(Boolean).join('\n')};
+ return{};}
+function mfgForm(c,k){const O=init.mfgOpts,v=mf,ta=(id,ph,lab)=>`<label for="${id}">${lab}</label><textarea id="${id}" data-mfi="${id.slice(3)}" placeholder="${ph}">${esc(v[id.slice(3)]||'')}</textarea>`,tx=(id,ph,lab,type)=>`<label for="${id}">${lab}</label><input type="${type||'text'}" id="${id}" data-mfi="${id.slice(3)}" placeholder="${ph}" value="${esc(v[id.slice(3)]||'')}">`;
+ let h='';
+ if(k==='recv')h=`<label>受け取った物</label>${segQ('what',O.recvWhat,v.what)}<p class="hint">現物を受け取ると、現物の所在が「原因を調べ中」になります</p>`;
+ if(k==='look')h=`<label>何が入っていた</label>${segQ('what',O.what,v.what)}${tx('mf_size','例：2センチくらい・透明・やわらかいビニール','大きさ・色・材質')}${ta('mf_memo','例：盛り付けで使う手袋の切れはしと同じ色・厚さ','調べてわかったこと（なくてもよい）')}<label>調べた写真（あれば）</label>${photoPicker(mfPh,'mp')}`;
+ if(k==='rec')h=`<div class="mini"><div>${tx('mf_day','','製造日','date')}</div><div>${tx('mf_line','例：盛り付け2班・山田さん','盛り付けの班・担当')}</div></div>${tx('mf_lot','例：きんぴら（○○食品 12/5入荷）','使った食材・ロット（なくてもよい）')}<label>同じ日のほかの得意先から苦情</label>${segQ('same',O.same,v.same)}${ta('mf_memo','例：衛生点検表では手袋の交換は記入あり','製造記録で見たこと（なくてもよい）')}`;
+ if(k==='cause')h=`<label>どこで入ったか</label>${segQ('kind',O.cause,v.kind)}${ta('mf_memo','例：盛り付けのとき、破れた手袋の切れはしが入った','原因をくわしく')}`;
+ if(k==='now')h=ta('mf_memo','例：同じ日の残りを全部確認。破れやすい手袋の箱を使うのをやめた','すぐにやったこと');
+ if(k==='prev')h=`${ta('mf_memo','例：手袋は青色に変える。盛り付けの前後で手袋の破れを確認して記録する','これから変えること')}<div class="mini"><div>${tx('mf_from','','いつから','date')}</div><div>${tx('mf_who','例：盛り付け班長','だれが見る')}</div></div>`;
+ if(k==='tell')h=`<label>伝えた方法</label>${segQ('how',O.how,v.how)}<div class="mini"><div>${tx('mf_day','','伝えた日','date')}</div><div>${tx('mf_n','例：18','伝えた人数','number')}</div></div>`;
+ if(k==='ans')h=`${ta('mf_memo','','営業への回答（お客様への説明に使う文）')}<p class="hint">ここまでの記録から下書きを作りました。直してから送ってください。送ると担当の営業に届き、製造側は完了です。</p>`;
+ return `<div class="form">${h}<button class="go${k==='ans'?'':' blue'}" data-mfgo="${k}">${k==='ans'?'営業へ回答する（製造側の完了）':'入れて次へ（関係者に届く）'}</button>${mfPh.length&&k==='look'?'':''}</div>`;}
+function sampleView(c){const day=ymd(c.mfg['製造日'])||ymd(c['発生日時']),s=sample[c['番号']];
+ if(!s){if(s!==null){sample[c['番号']]=null;run('bentoDay',code,day).then(r=>{sample[c['番号']]=r;if(String(open)===String(c['番号']))draw()}).catch(()=>{sample[c['番号']]={photos:[],err:1};if(String(open)===String(c['番号']))draw()})}return `<p class="hint">その日の弁当の写真を探しています…</p>`}
+ const mine=pid(c['写真']).slice(0,1).map(p=>`<figure><a href="${plink(p)}" target="_blank"><img src="${psrc(p)}" alt="クレームの写真"></a><figcaption>クレームの写真</figcaption></figure>`).join('');
+ const ref=s.photos.slice(0,mine?1:2).map(p=>`<figure><a href="${plink(p.id)}" target="_blank">${mark(c,p)}</a><figcaption>${esc(s.day)}${s.exact?'':'（その日の写真が無いので前の日）'}の見本・インスタより${mkName(c)&&(p.map||[]).some(x=>x.n===mkName(c))?`<br><b style="color:#e3261b">赤い枠：${esc(mkName(c))}</b>`:''}</figcaption></figure>`).join('');
+ return ref||mine?`<div class="sample">${mine}${ref||'<p class="hint">その日の見本の写真はまだありません</p>'}</div>`:`<p class="hint">${s.err?'見本の写真を読めませんでした':'その日の見本の写真はまだありません（インスタから取り込んだ写真がここに出ます）'}</p>`;}
+function mfgView(c){const m=c.mfg,S=init.mfgSteps,n=S.length,cur=m.step,can=c.mfgCan&&c['状態']!=='完了';
+ const ps=pid(m['写真']);
+ let h=`<section class="mfg"><h3>製造の調べ</h3><p class="sub">${cur>=n?'回答済み（製造側の完了）':`いま：${esc(S[cur].t)}　${cur}/${n}`}${can?'':'　（工場長・製造が入れます。進み具合が出ます）'}</p><div class="bar"><i style="width:${Math.round(cur/n*100)}%"></i></div>
+ <label style="margin-top:4px">その日の弁当とくらべる</label>${sampleView(c)}<ol class="steps" style="margin-top:12px">`;
+ S.forEach((s,i)=>{const cls=i<cur?'done':i===cur?'now':'lock',openIt=can&&mfOpen===s.k,body=i<cur?mfgDone(c,i):s.d;
+  h+=`<li class="${cls}"><button ${can&&i<=cur?`data-mfs="${s.k}"`:'disabled'} aria-expanded="${openIt}"><span class="n">${i<cur?'✓':i+1}</span><span class="tx">${esc(s.t)}<small>${esc(body)}</small></span>${i===cur&&can?'<span class="tag">次はここ</span>':i<cur&&can?'<small class="hint" style="margin:0">直す</small>':''}</button>${openIt?mfgForm(c,s.k):''}</li>`;});
+ h+=`</ol>${ps.length?`<label>製造で撮った写真（${ps.length}枚）</label><div class="ph">${ps.map((p,i)=>`<a href="${plink(p)}" target="_blank"><img src="${psrc(p)}" alt="製造の写真${i+1}" loading="lazy"></a>`).join('')}</div>`:''}<p></p></section>`;
+ return h;}
+const DET={
+ '製造クレーム':[['どの商品','華弁当','華弁当大','おかずのみ','夜セット','ライス','味噌汁','カレー','特別食','その他'],['どこに入っていた'],['だれから','総務・担当の方','食べた方','現場の責任者','配送員から','その他'],['連絡の方法','電話','ファクス','メール','現地で','ライン'],['現物','回収した','写真あり','先方が持っている','なし']],
+ '配送ミス':[['どの商品','華弁当','華弁当大','おかずのみ','夜セット','ライス','味噌汁','カレー','特別食','備品','その他'],['どうなった','足りない','多い','ちがう物','届いていない','遅れた','こぼれ・破損'],['だれから','総務・担当の方','食べた方','現場の責任者','配送員から','その他'],['連絡の方法','電話','ファクス','メール','現地で','ライン'],['その後','その日に届け直した','明日届ける','返金・値引き','まだ']]};
+const WH={'華弁当':['おかず','ライス','容器・ふた','わからない'],'華弁当大':['おかず','ライス','容器・ふた','わからない'],'夜セット':['おかず','ライス','容器・ふた','わからない'],'おかずのみ':['おかず','容器・ふた','わからない'],'ライス':['ライス','容器・ふた'],'味噌汁':['味噌汁','容器・ふた'],'カレー':['カレーのルー','ライス','容器・ふた','わからない'],'特別食':['おかず','ライス','容器・ふた','わからない'],'その他':['中身','容器・ふた','わからない']};
+const GENQ=['異物混入ビニール','異物混入他','昆虫混入','毛髪混入','異臭','腐敗'];
+const genInit=()=>{const g=d.sel['現物'];if(g==='回収した')return init.gen[1];if(g==='なし')return init.gen[9];if(g==='写真あり'||g==='先方が持っている')return init.gen[0];return d.kind==='製造クレーム'&&GENQ.includes(d.cat)?init.gen[0]:'';};
+function genView(c){const g=c['現物の所在'];if(!g&&c['種類']!=='製造クレーム')return '';
+ const ls=c.log.filter(x=>/^現物/.test(x.x));
+ return `<h3 style="margin-top:22px">現物の所在</h3><div class="gnow">${esc(g||'まだ決まっていません')}${c['現物の係']?`<small>${esc(c['現物の係'])}</small>`:''}</div>
+ ${ls.length?`<ul class="tl" style="margin-top:8px">${ls.map(x=>`<li><time>${esc(x.t)}</time><b>${esc(short(x.w))}</b>　${esc(x.x.replace(/^現物：/,''))}</li>`).join('')}</ul>`:''}
+ <button class="go" data-link="1" style="background:#06c755">配送員にラインで送る（回収をたのむ）</button><div id="lk"></div>
+ <details style="margin-top:10px"><summary class="hint">自分で所在を変える</summary><label for="gw">持っている人・渡した相手</label><input type="text" id="gw" value="${esc(c['現物の係']||'')}">
+ <div class="seg" style="margin-top:8px">${init.gen.map(x=>`<button data-gen="${esc(x)}" aria-pressed="${g===x}">${esc(x)}</button>`).join('')}</div></details>`;}
+const ready=()=>d.cat&&d.cust&&d.eig&&detailText()&&(!/事務所/.test(init.me.role)||d.taker.trim());
+const detailText=()=>[...(DET[d.kind]||[]).map(([k])=>d.sel[k]?k+'：'+d.sel[k]:'').filter(Boolean),d.kind==='製造クレーム'&&d.okazu?'どのおかず：'+d.okazu:'',d.detail.trim()].filter(Boolean).join('／');
+const pid=x=>String(x||'').split(',').filter(Boolean);
+const psrc=id=>(window.__ph&&window.__ph[id])||'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w800';
+const plink=id=>(window.__ph&&window.__ph[id])||'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view';
+function photoPicker(list,key){return `<div class="ph">${list.map((p,i)=>`<span><img src="${p}" alt="写真${i+1}"><button data-prm="${key}:${i}" aria-label="写真${i+1}を消す">×</button></span>`).join('')}${list.length<5?`<label class="phadd">＋ 写真を撮る・選ぶ<input type="file" accept="image/*" multiple data-pin="${key}" hidden></label>`:''}</div>`;}
+function shrink(file){return new Promise((ok,ng)=>{const r=new FileReader();r.onerror=ng;r.onload=()=>{const im=new Image();im.onerror=ng;im.onload=()=>{const m=1280,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file)})}
+let addPh=[];
+const custOf=n=>init.cust.find(x=>x.n===n);
+function infoCard(c){if(!c)return '';const rows=[['住所',c.ad?`<a target="_blank" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=${encodeURIComponent(c.ad)}">${esc(c.ad)}</a><br><small class="hint">押すとナビが現在地から案内します</small>`:'',1],['電話',c.tel?`<a href="tel:${esc((c.tel.match(/[0-9-]{9,}/)||[''])[0])}">${esc(c.tel)}</a><br><small class="hint">押すと電話をかけます</small>`:'' ,1],['単価',c.pr],['平均食数',c.avg!==''?`${esc(c.avg)}食（直近${esc(c.dd)}日のうち注文のあった${esc(c.nd)}日の平均）`:'直近に注文なし',1],['コース',c.c],['営業所',c.area]];
+ return `<dl class="kv">${rows.map(([k,v,raw])=>`<dt>${k}</dt><dd>${v?(raw?v:esc(v)):'—'}</dd>`).join('')}</dl>`;}
+let G=null,gtok='',gAct='',gName='',gTo='',gMore=false;
+const G_DONE=['本社営業に渡した','工場長に渡した','営業の机に置いた'];
+const G_NEXT=['営業所に置いた','本社営業に渡した','営業の机に置いた','工場長に渡した','ほかの人に渡した'];
+const ymdJa=v=>v?Number(v.slice(5,7))+'月'+Number(v.slice(8,10))+'日':'';
+function gNext(g){if(!g||g==='先方にある（回収待ち）')return ['現地で回収した（車の中）'];if(G_DONE.includes(g))return [];return G_NEXT.filter(x=>x!==g)}
+function gPanel(){const a=gAct;if(!a)return '';
+ let h=`<div class="gpan"><b>「${esc(a)}」</b>`;
+ if(a==='営業所に置いた'){const tm=new Date(Date.now()+86400000+9*3600000).toISOString().slice(0,10);
+  h+=`<label for="gar">本社に着く日</label><input type="date" id="gar" min="${esc(G.today)}" value="${esc(G.arrive&&G.arrive>=G.today?G.arrive:tm)}"><p class="hint">押すとカレンダーが出ます。この日になっても営業・工場長に届いていなければ、知らせが行きます</p>`}
+ if(a==='本社営業に渡した'||a==='営業の机に置いた')h+=`<label>${a==='営業の机に置いた'?'だれの机か':'渡した営業'}</label><div class="pick">${(G.eig||[]).map(n=>`<button data-gto="${esc(n)}" aria-pressed="${gTo===n}">${esc(n)}</button>`).join('')}</div>`;
+ if(a==='ほかの人に渡した')h+=`<label for="gto2">渡した相手</label><input type="text" id="gto2" value="${esc(gTo)}" placeholder="例：事務所の高馬さん">`;
+ return h+`<button class="go" id="gsend" type="button">これで送る</button><button class="link2" id="gcancel" type="button">やめる</button></div>`}
+function driverView(){const g=G;if(!gName){try{gName=localStorage.getItem('clm_name')||''}catch(_){}}
+ const all=g.drv.mine.concat(g.drv.other),showOther=gMore||!g.drv.mine.length;
+ const first=(gName&&g.drv.other.includes(gName)&&!showOther?[gName]:[]).concat(g.drv.mine);
+ const nb=n=>'<button data-gnm="'+esc(n)+'" aria-pressed="'+(gName===n)+'">'+esc(n)+'</button>';
+ const nmLab='自分の名前を押す'+(g.area&&g.drv.mine.length?'（'+esc(g.area)+'の人）':'');
+ const nmBtns=(showOther?(g.drv.mine.length?g.drv.mine:all):first).map(nb).join('');
+ const nmOther=showOther&&g.drv.mine.length&&g.drv.other.length?'<p class="hint" style="margin-top:12px">ほかの営業所の人</p><div class="pick">'+g.drv.other.map(nb).join('')+'</div>':'';
+ const nx=gNext(g.gen);
+ return `<h2 style="margin:4px 0">${esc(g.cust)}</h2><p class="hint">番号 ${g.no}　${esc(g.kind)}・${esc(g.cat)}　${esc(g.course||'')}</p><p>${esc(g.detail)}</p>
+ ${g.ad?`<p><a target="_blank" style="color:#0e5c8a;font-weight:700" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination=${encodeURIComponent(g.ad)}">${esc(g.ad)}</a>（押すとナビ）</p>`:''}
+ <h3>いまの現物</h3><div class="gnow${g.done?' ok':''}">${esc(g.gen||'先方にある（回収待ち）')}${g.who?`<small>${esc(g.who)}</small>`:''}${g.gen==='営業所に置いた'&&g.arrive?`<small>本社に着く日：${esc(ymdJa(g.arrive))}</small>`:''}</div>
+ ${g.done?`<p class="donemsg">現物は届きました。おつかれさまでした。</p>`:''}
+ ${nx.length?`<label>${nmLab}</label><div class="pick">${nmBtns}</div>${nmOther}
+ ${!showOther&&g.drv.other.length?`<button class="link2" id="gmore" type="button">ほかの営業所の人を出す</button>`:''}
+ <input type="text" id="nm" value="${all.includes(gName)?'':esc(gName)}" placeholder="名前がないときはここに書く" style="margin-top:8px">
+ <label>${g.gen&&g.gen!=='先方にある（回収待ち）'?'次にしたことを押す':'したことを押す'}</label><div class="big">${nx.map(x=>`<button data-dg="${esc(x)}" aria-pressed="${gAct===x}">${esc(x)}</button>`).join('')}</div>${gPanel()}`:''}
+ ${g.done?`<details style="margin-top:14px"><summary class="hint">まちがえて押したとき</summary><div class="big" style="margin-top:8px">${G_NEXT.filter(x=>x!==g.gen).map(x=>`<button data-dg="${esc(x)}">${esc(x)}</button>`).join('')}</div>${gPanel()}</details>`:''}
+ <h3 style="margin-top:22px">経過</h3><ul class="tl">${g.log.map(x=>`<li><time>${esc(x.t)}</time><b>${esc(short(x.w))}</b>　${esc(x.x)}</li>`).join('')}</ul>`;}
+function gRedraw(){const y=window.scrollY;$('main').innerHTML=driverView();window.scrollTo(0,y)}
+async function driver(t){gtok=t;$('who').textContent='現物の回収（配送員用）';$('test').hidden=true;$('tabs').hidden=true;
+ try{G=await run('clmGenGet',t);$('main').innerHTML=driverView()}catch(e){$('main').innerHTML=`<p class="err">${esc(e)}</p>`}}
+async function gSend(){if(busy)return;const typed=(($('nm')||{}).value||'').trim(),nm=typed||gName,st=gAct;
+ if(!nm){toast('自分の名前を押してください');return}
+ let to='',ar='';
+ if(st==='本社営業に渡した'||st==='営業の机に置いた'){to=gTo;if(!to){toast('どの営業か押してください');return}}
+ if(st==='ほかの人に渡した'){to=(($('gto2')||{}).value||'').trim();if(!to){toast('渡した相手の名前を入れてください');$('gto2').focus();return}}
+ if(st==='営業所に置いた'){ar=($('gar')||{}).value||'';if(!ar){toast('本社に着く日を選んでください');return}}
+ gName=nm;try{localStorage.setItem('clm_name',nm)}catch(_){}busy=true;const b=$('gsend');if(b)b.disabled=true;
+ try{G=await run('clmGenSet',gtok,st,nm,to,ar);gAct='';gTo='';$('main').innerHTML=driverView();toast('届けました：'+st)}catch(err){toast(err);if(b)b.disabled=false}busy=false}
+document.addEventListener('click',e=>{if(!G||!gtok)return;let t;
+ if(t=e.target.closest('[data-gnm]')){gName=t.dataset.gnm;if($('nm'))$('nm').value='';document.querySelectorAll('[data-gnm]').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
+ if(t=e.target.closest('#gmore')){gMore=true;gRedraw();return}
+ if(t=e.target.closest('[data-gto]')){gTo=t.dataset.gto;document.querySelectorAll('[data-gto]').forEach(x=>x.setAttribute('aria-pressed',x===t));return}
+ if(t=e.target.closest('#gcancel')){gAct='';gTo='';gRedraw();return}
+ if(t=e.target.closest('#gsend')){gSend();return}
+ if(t=e.target.closest('[data-dg]')){const typed=(($('nm')||{}).value||'').trim();if(typed)gName=typed;gAct=t.dataset.dg;gTo='';
+  if(gAct==='現地で回収した（車の中）'||gAct==='工場長に渡した'){gRedraw();gSend();return}
+  gRedraw();const p=document.querySelector('.gpan');if(p)p.scrollIntoView({behavior:'smooth',block:'center'});return}});
+const AREAS=['本社','姫路','日鉄','IHI','滝野','三田','土日祝'];
+const kana=t=>String(t||'').normalize('NFKC').replace(/[\u30a1-\u30f6]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[\s・()（）]/g,'').toLowerCase();
+function pickView(){const as=[...new Set(init.cust.map(x=>x.area))].sort((a,b)=>(AREAS.indexOf(a)<0?99:AREAS.indexOf(a))-(AREAS.indexOf(b)<0?99:AREAS.indexOf(b)));
+ let h=`<input type="text" id="q" placeholder="名前か得意先の番号で探す（ひらがな・カタカナ・漢字どれでも）" autocomplete="off"><div class="sug" id="sug" hidden></div><p class="hint">または、営業所 → コース → 得意先 の順に選ぶ</p>`;
+ h+=`<div class="seg" style="margin-top:8px">${as.map(a=>`<button data-area="${esc(a)}" aria-pressed="${d.area===a}">${esc(a)}</button>`).join('')}</div>`;
+ if(d.area){const cs=[...new Set(init.cust.filter(x=>x.area===d.area).map(x=>x.c))];
+  h+=`<p class="hint" style="margin-top:12px">コース（${cs.length}）</p><div class="seg">${cs.map(c=>`<button data-course="${esc(c)}" aria-pressed="${d.course===c}">${esc(c.replace(/コース$/,''))}</button>`).join('')}</div>`;}
+ if(d.area&&d.course){const l=init.cust.filter(x=>x.area===d.area&&x.c===d.course);
+  h+=`<p class="hint" style="margin-top:12px">得意先（${l.length}件・回る順）</p><div class="sug">${l.map(x=>`<button data-pick="${init.cust.indexOf(x)}">${esc(x.n)}<br><small>${esc(x.city||'')}　番号 ${esc(x.cd)}</small></button>`).join('')}</div>`;}
+ return h;}
+function draw(){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+ const c=open&&cases.find(x=>String(x['番号'])===String(open));
+ document.body.classList.toggle('nw',!c&&tab==='new');$('main').innerHTML=c?caseView(c):tab==='new'?newView():listView();}
+function sug(q){const box=$('sug');if(!box)return;q=q.normalize('NFKC').replace(/\s/g,'');if(q.length<1){box.hidden=true;return}
+ const qq=kana(q),sn={};const hit=init.cust.filter(x=>(kana(x.n).includes(qq)||(x.y&&kana(x.y).includes(qq))||String(x.cd).startsWith(q))&&!sn[x.cd]&&(sn[x.cd]=1)).slice(0,30);
+ box.hidden=false;box.innerHTML=hit.length?hit.map((x,i)=>`<button data-pick="${init.cust.indexOf(x)}">${esc(x.n)}<br><small>${esc(x.area)}　${esc(x.c)}　${esc(x.city)}</small></button>`).join(''):'<p class="hint" style="padding:10px">見つかりません</p>';}
+
+// 2026-12-17 マスの名前を事務所の人が直す
+document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('select[data-bxi]');if(!s||!BN||!BN.photos[0])return;const p=BN.photos[0],m=p.map.map(x=>Object.assign({},x)),i=+s.dataset.bxi,old=m[i].n;m[i].n=s.value;
+ try{await run('bentoMapFix',code,p.id,m);p.map=m;if(d.okazu===old)d.okazu='';toast('直しました')}catch(err){toast(err)}draw()});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset;
+ if(b.id==='kgo'){const k=$('k').value.trim();if(k)start(k);return}
+ if(t.t){tab=t.t;open=null;if(tab==='list')await load();else draw();return}
+ if(t.f){filter=t.f;draw();return}
+ if(t.o){addPh=[];mfPh=[];mf={};open=t.o;tab='list';const oc=cases.find(x=>String(x['番号'])===String(t.o));mfOpen=oc&&oc.mfg&&oc.mfgCan&&oc.mfg.step<init.mfgSteps.length?init.mfgSteps[oc.mfg.step].k:null;if(mfOpen)mf=mfgDefault(oc,mfOpen);draw();window.scrollTo(0,0);return}
+ if(t.mfs){const oc=cases.find(x=>String(x['番号'])===String(open));mfOpen=mfOpen===t.mfs?null:t.mfs;mfPh=[];mf=mfOpen?mfgDefault(oc,mfOpen):{};draw();return}
+ if(t.mf){mf[t.mf]=t.v;draw();return}
+ if('back' in t&&!('unpick' in t)){open=null;draw();return}
+ if('unpick' in t){d.cust=null;draw();return}
+ if(t.kind){d.kind=t.kind;d.cat='';d.sel={};draw();return}
+ if(t.cat){d.cat=t.cat;draw();return}
+ if(t.taker){d.taker=d.taker===t.taker?'':t.taker;draw();return}
+ if(t.prm){const [k,i]=t.prm.split(':');(k==='np'?d.photos:k==='mp'?mfPh:addPh).splice(+i,1);draw();return}
+ if(t.sel){d.sel[t.sel]=d.sel[t.sel]===t.v?'':t.v;if(t.sel==='どの商品'&&!(WH[d.sel['どの商品']]||[]).includes(d.sel['どこに入っていた']))d.sel['どこに入っていた']='';draw();return}
+ if(t.okz!==undefined){const n=t.okz;d.okazu=d.okazu===n?'':n;if(d.okazu){if(!d.sel['どの商品'])d.sel['どの商品']='華弁当';if((WH[d.sel['どの商品']]||[]).length)d.sel['どこに入っていた']=/ライス|ご飯|ごはん/.test(n)?'ライス':'おかず'}draw();return}
+ if(t.bfix){bnFix=!bnFix;draw();return}
+ if(t.area){d.area=t.area;d.course='';draw();return}
+ if(t.course){d.course=t.course;draw();return}
+ if(t.pick){d.cust=init.cust[+t.pick];d.eig=d.cust.eig||'';draw();return}
+ if(busy)return;
+ if(b.id==='send'){busy=true;b.disabled=true;b.textContent='送っています…';
+  try{const r=await run('clmSave',code,{kind:d.kind,cat:d.cat,cust:d.cust.n,cd:d.cust.cd,course:d.cust.c,area:d.cust.area,detail:detailText(),eig:d.eig,taker:d.taker,gen:genInit(),photos:d.photos.map(p=>({b64:p.split(',')[1]}))});
+   toast('送りました（番号'+r.no+'）');d={kind:'製造クレーム',cat:'',cust:null,detail:'',eig:'',area:'',course:'',sel:{},taker:'',photos:[]};tab='list';await load();open=String(r.no);draw();}
+  catch(err){toast(err);b.disabled=false;b.textContent='送る（担当にすぐ届く）'}busy=false;return}
+ const c=open&&cases.find(x=>String(x['番号'])===String(open));if(!c)return;
+ if(t.cause){missCause=t.cause;document.querySelectorAll('[data-cause]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cause===missCause));return}
+ let kind=t.do,text='',who='',extra=null;
+ if(t.link){busy=true;try{const r=await run('clmGenLink',code,c['番号']);const msg=`【現物の回収をお願いします】\n${r.cust}（${r.cat}）\n回収したら・置いたら・渡したら、このリンクを開いてボタンを押してください\n${r.url}`;
+  $('lk').innerHTML=`<a class="go" style="display:block;text-align:center;background:#06c755;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:700" target="_blank" href="https://line.me/R/msg/text/?${encodeURIComponent(msg)}">ラインを開いて送る相手を選ぶ</a><p class="hint">うまく開かないときは下の文を長押しでコピーして送ってください</p><textarea readonly style="min-height:120px">${esc(msg)}</textarea>`;}catch(err){toast(err)}busy=false;return}
+ if(t.mfgo){busy=true;b.disabled=true;const lab=b.textContent;b.textContent='送っています…';
+  try{await run('mfgStep',code,c['番号'],t.mfgo,mf);if(mfPh.length){await run('mfgPhoto',code,c['番号'],mfPh.map(p=>({b64:p.split(',')[1]})));mfPh=[]}
+   toast(t.mfgo==='ans'?'営業へ回答しました（製造側の完了）':'入れました。関係者に届けました');await load();const oc=cases.find(x=>String(x['番号'])===String(open));
+   mfOpen=oc&&oc.mfg&&oc.mfg.step<init.mfgSteps.length?init.mfgSteps[oc.mfg.step].k:null;mf=mfOpen?mfgDefault(oc,mfOpen):{};draw();}
+  catch(err){toast(err);b.disabled=false;b.textContent=lab}busy=false;return}
+ if(t.gen){kind='gen';text=t.gen;who=($('gw')||{}).value||''}
+ if(t.act){kind='act';text=t.act}
+ if(kind==='mid')text=$('mid').value;if(kind==='cm')text=$('cm').value;if(kind==='done')text=$('res').value;
+ if(kind==='done'&&c['種類']==='配送ミス'){extra={cause:missCause,prev:(($('prev')||{}).value||'').trim()};if(!extra.cause){toast('ミスの原因を押してください');return}if(!extra.prev){toast('次から防ぐ一手を書いてください');return}}
+ if(['mid','cm','done'].includes(kind)&&!text.trim()){toast(kind==='done'?'結果を書いてください':'書く内容を入れてください');return}
+ if(kind==='photo'){busy=true;b.disabled=true;b.textContent='送っています…';try{await run('clmAddPhoto',code,c['番号'],addPh.map(p=>({b64:p.split(',')[1]})));addPh=[];toast('写真を足して関係者に届けました');await load();}catch(err){toast(err);b.disabled=false}busy=false;return}
+ if(!kind)return;busy=true;b.disabled=true;
+ try{await run('clmAct',code,c['番号'],kind,text,who,extra);if(kind==='done')missCause='';toast('関係者に届けました');await load();}catch(err){toast(err);b.disabled=false}busy=false;});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.mfi){mf[e.target.dataset.mfi]=e.target.value;return}if(e.target.id==='q')sug(e.target.value);if(e.target.id==='dt'){d.detail=e.target.value;const b=$('send');if(b)b.disabled=!ready()}if(e.target.id==='tk'){d.taker=e.target.value;document.querySelectorAll('[data-taker]').forEach(x=>x.setAttribute('aria-pressed','false'));const b=$('send');if(b)b.disabled=!ready()}});
+document.addEventListener('change',async e=>{const pin=e.target.dataset&&e.target.dataset.pin;if(pin){const arr=pin==='np'?d.photos:pin==='mp'?mfPh:addPh;for(const f of [...e.target.files].slice(0,5-arr.length)){try{arr.push(await shrink(f))}catch(_){toast('写真を読めませんでした')}}draw();return}if(e.target.id==='eg'){d.eig=e.target.value;draw()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='k'&&e.key==='Enter')$('kgo').click()});
+setInterval(()=>{if(code&&tab==='list'&&!busy&&document.visibilityState==='visible'&&!(document.activeElement&&document.activeElement.tagName==='TEXTAREA'))load()},30000);
+google.script.url.getLocation(loc=>{if(loc.parameter&&loc.parameter.t){driver(loc.parameter.t);return}let k=(loc.parameter&&loc.parameter.k)||'';try{if(/%[0-9A-Fa-f]{2}/.test(k))k=decodeURIComponent(k)}catch(_){}if(!k){try{k=localStorage.getItem('clm_k')||localStorage.getItem('jimuK')||''}catch(_){}}/* 2026-12-17 勝江さん：事務所手帳から来たら合言葉を聞かない */k?start(k):login('')});
+}
+</script>
+</body>
+</html>
