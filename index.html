@@ -587,7 +587,17 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
   #eigyo .nday input{flex:1}
   #eigyo .nday button{font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
   #eigyo .nrec{border-top:1px dashed var(--line);padding:8px 0;font-size:14px;cursor:pointer}
-  @media print{ header,#tabs,#eFoot,#eigyo .big,#eigyo .nday,.noprint{display:none!important} #eigyo{padding:0} #eigyo section{break-inside:avoid;border:1px solid #999} body{background:#fff} }
+  /* 日報を紙1枚の形に（2026-12-21 勝江さん決定「見本のとおり全部直す」） */
+  #eigyo .ntab{width:100%;border-collapse:collapse;font-size:14px}
+  #eigyo .ntab th,#eigyo .ntab td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+  #eigyo .ntab th{font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap}
+  #eigyo .ntab td.n{text-align:right;white-space:nowrap}
+  #eigyo .ntab tbody tr{cursor:pointer}
+  #eigyo .ntab .ex{display:block;font-size:12px;color:var(--sub)}
+  #eigyo .nsum td.warn{color:#c92a2a;font-weight:700}
+  #eigyo .nnone{font-size:13px;color:var(--sub);margin:4px 2px 10px}
+  @media(max-width:600px){ #eigyo .nrows thead{display:none} #eigyo .nrows tr{display:grid;grid-template-columns:auto 1fr;gap:0 8px;padding:6px 0;border-bottom:1px solid var(--line)} #eigyo .nrows td{border:0;padding:1px 0} #eigyo .nrows td:nth-child(n+3){grid-column:1/-1} #eigyo .nrows td:empty{display:none} #eigyo .nrows td[data-l]:not(:empty)::before{content:attr(data-l)'　';color:var(--sub);font-size:12px} }
+  @media print{ header,#tabs,#eFoot,#eigyo .big,#eigyo .nday,.noprint{display:none!important} #eigyo{padding:0} #eigyo section{break-inside:avoid;border:1px solid #999} body{background:#fff} #eigyo .ntab{font-size:11px} #eigyo .ntab th,#eigyo .ntab td{padding:2px 3px} }
 </style>
 <main id="eigyo" hidden></main>
 
@@ -1419,8 +1429,17 @@ async function eNippo(day){
   m.innerHTML=`<button class="big sub" onclick="eHome()">← 戻る</button><section><h2>営業日報</h2><div class="body"><div class="nday"><button onclick="eNippoMove(-1)">◀ 前の日</button><input type="date" id="nDayIn" value="${nDay}" onchange="eNippo(this.value)"><button onclick="eNippoMove(1)">次の日 ▶</button></div></div></section><div id="nRes"><div class="hint">読み込み中…</div></div><button class="big sub noprint" onclick="window.print()">&#x1F5A8; 印刷する</button>`;
   try{
     const r=await eRun('eigyoNippo',eCode(),nDay.replace(/-/g,'/'));
-    const tot=r.groups.reduce((a,g)=>a+g.recs.length,0);
-    document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件</div>`+(r.groups.length?r.groups.map(g=>`<section><h2>${eEsc(g.name)}<small>${g.recs.length?'訪問'+g.recs.length+'件':'記録なし'}${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body">${g.recs.map(x=>`<div class="nrec" onclick="eOpen('${eEsc(x.id)}')">${x.訪問時刻?`<b style="color:var(--acc)">${eEsc(x.訪問時刻)}</b> `:''}<b>${eEsc(x.会社名)}</b>${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}${x.新規?'<span class="tag">新</span>':''}${['話した内容','次にやること','次の訪問予定日','今の弁当業者','提案した単価','試食'].filter(k=>x[k]).map(k=>`<div style="white-space:pre-wrap"><small style="color:var(--sub)">${k}</small>　${eEsc(x[k])}</div>`).join('')}</div>`).join('')||'<div class="hint">この日の営業の記録はありません</div>'}${eGpsHtml(g)}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
+    /* 2026-12-21 勝江さん決定（見本のとおり全部）：A まとめ／B 1社1行の表／C 今の食数・単価／D 次の訪問日が空の数を赤／E テストを消す／F 記録なしは1行／G 空の項目は表から外す */
+    const gs=r.all?r.groups.filter(g=>!/テスト/.test(g.name)):r.groups;
+    const has=gs.filter(g=>g.recs.length),none=gs.filter(g=>!g.recs.length).map(g=>g.name);
+    const tot=has.reduce((a,g)=>a+g.recs.length,0),nc=gs.reduce((a,g)=>a+(g.newCompanies||0),0),cd=gs.reduce((a,g)=>a+(g.cards||0),0);
+    const ab=g=>g.recs.filter(x=>/^[AB]/.test(x.見込み||'')).length,noNext=g=>g.recs.filter(x=>!String(x.次の訪問予定日||'').trim()).length;
+    const sumH=has.length?`<section><h2>今日のまとめ</h2><div class="body"><table class="ntab nsum"><thead><tr><th>営業</th><th>訪問</th><th>新しい会社</th><th>名刺</th><th>見込みA・B</th><th>次の訪問日が空</th></tr></thead><tbody>${has.map(g=>`<tr><td>${eEsc(g.name)}</td><td class="n">${g.recs.length}</td><td class="n">${g.newCompanies||0}</td><td class="n">${g.cards||0}</td><td class="n">${ab(g)}</td><td class="n${noNext(g)?' warn':''}">${noNext(g)}</td></tr>`).join('')}</tbody></table></div></section>`:'';
+    const ex=x=>[['次にやること','次'],['次の訪問予定日','次の訪問'],['提案した単価','提案単価'],['試食','試食']].filter(([k])=>String(x[k]||'').trim()).map(([k,l])=>`<span class="ex">${l}：${eEsc(x[k])}</span>`).join('');
+    const rowH=x=>`<tr data-id="${eEsc(x.id)}" onclick="eOpen(this.dataset.id)"><td>${eEsc(x.訪問時刻||'')}</td><td><b>${eEsc(x.会社名)}</b>${x.新規?'<span class="tag">新</span>':''}${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}</td><td data-l="見込み">${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}</td><td data-l="今の業者">${eEsc(x.今の弁当業者||'')}</td><td data-l="食数・単価" class="nm" data-cid="${eEsc(x.id)}"></td><td data-l="話した内容"><span style="white-space:pre-wrap">${eEsc(x.話した内容||'')}</span>${ex(x)}</td></tr>`;
+    document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件・新しい会社 ${nc}社・名刺 ${cd}枚</div>`+sumH+(none.length&&has.length?`<div class="nnone">記録なし：${none.map(eEsc).join('・')}</div>`:'')+(has.length?has.map(g=>`<section><h2>${eEsc(g.name)}<small>訪問${g.recs.length}件${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body"><table class="ntab nrows"><thead><tr><th>時刻</th><th>会社</th><th>見込み</th><th>今の業者</th><th>食数・単価</th><th>話した内容</th></tr></thead><tbody>${g.recs.map(rowH).join('')}</tbody></table>${eGpsHtml(g)}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
+    /* C：今の食数・単価は、見込み客の一覧と同じ「その会社で分かっている一番新しい値」をあとから入れる */
+    eRun('eigyoReport',eCode()).then(d=>{const m={};(d.custs||[]).forEach(c=>{m[c[12]]=[c[4],c[5]]});document.querySelectorAll('#nRes td.nm').forEach(td=>{const v=m[td.dataset.cid];if(v&&(v[0]||v[1]))td.textContent=[v[0]?v[0]+'食':'',v[1]?(/円/.test(v[1])?v[1]:v[1]+'円'):''].filter(Boolean).join('・')})}).catch(()=>{});
     try{ const jm=await eRun('jimuMieru',eCode(),nDay.replace(/-/g,'/')); if(jm) document.getElementById('nRes').insertAdjacentHTML('afterbegin',mieruHtml(jm)); }catch(e){}
   }catch(e){document.getElementById('nRes').innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
   window.scrollTo(0,0);
