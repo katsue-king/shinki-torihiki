@@ -205,7 +205,7 @@ function areaOfCourse(course) {
 }
 /** 一人に知らせる：LINE IDがあればLINE、なければメール */
 function notify_(s, subject, body) {
-  const text = subject + '\n' + body + '\n\n確認画面：' + (prop_('PAGES_ON') ? PAGES_URL + 'admin.html?' + (s.code ? 'k=' + encodeURIComponent(s.code) + '&' : '') + 'openExternalBrowser=1' : APP_URL + '?page=admin' + (s.code ? '&k=' + encodeURIComponent(s.code) : ''));
+  const text = subject + '\n' + body + '\n\n確認画面：' + (PAGES_URL + 'admin.html?' + (s.code ? 'k=' + encodeURIComponent(s.code) + '&' : '') + 'openExternalBrowser=1') /* 2026-12-21 管理画面は1つ：いつも新しい管理画面へ */;
   // テスト中（スクリプトプロパティ TEST_TO にLINE IDがある間）は、すべての知らせをその人だけに送る
   const testTo = prop_('TEST_TO');
   if (testTo) {

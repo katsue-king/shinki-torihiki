@@ -8,27 +8,31 @@
 <style>
   body{margin:0;background:#f4f5f2;color:#1d2320;font:17px/1.6 -apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif}
   header{background:#1f6b4f;color:#fff;padding:12px 16px;font-weight:700}
-  main{max-width:560px;margin:0 auto;padding:20px 16px;text-align:center}
-  a.go{display:block;margin:20px 0;padding:18px;border-radius:12px;background:#1f6b4f;color:#fff;text-decoration:none;font-weight:700;font-size:19px}
-  small{color:#66706b}
+  main{max-width:560px;margin:0 auto;padding:20px 16px;text-align:center;color:#66706b}
+  a{color:#1f6b4f}
 </style>
 </head>
 <body>
-<!-- 2026-12-21 勝江さんの指示「管理画面を1つにまとめる」：管理画面は GitHub Pages の admin.html だけにする。
-     この古い入口（?page=admin）は、合言葉を引き継いで新しい管理画面へ案内するだけ。 -->
+<!-- 2026-12-21 勝江さんの指示「管理画面を1つにまとめる」「古いリンクを開いても何も押さずにそのまま最新に」：
+     管理画面は GitHub Pages の admin.html だけ。この古い入口（?page=admin）は、開いたらすぐ合言葉ごと新しい管理画面に切り替える。 -->
 <header>花梨 営業手帳（管理）</header>
 <main>
-  <p>管理画面は新しい場所に1つにまとめました。<br>下のボタンを押すと開きます。</p>
-  <a class="go" id="go" href="https://katsue-king.github.io/shinki-torihiki/admin.html?openExternalBrowser=1">管理画面を開く</a>
-  <p><small>開いた先をホーム画面に追加しておくと、次から1回で開けます。</small></p>
+  <p>開いています…</p>
+  <p id="alt" hidden><a id="go" href="https://katsue-king.github.io/shinki-torihiki/admin.html?openExternalBrowser=1">開かないときはここを押してください</a></p>
 </main>
 <script>
   (function(){
     var base = 'https://katsue-king.github.io/shinki-torihiki/admin.html';
-    function set(k){ document.getElementById('go').href = base + '?' + (k ? 'k=' + encodeURIComponent(k) + '&' : '') + 'openExternalBrowser=1'; }
-    try {
-      google.script.url.getLocation(function(l){ set(l && l.parameter && l.parameter.k); });
-    } catch (e) {}
+    function move(k){
+      var url = base + '?' + (k ? 'k=' + encodeURIComponent(k) + '&' : '') + 'openExternalBrowser=1';
+      document.getElementById('go').href = url;
+      try { window.top.location.replace(url); } catch (e) {}
+      // 上の切り替えが止められたときは、この枠の中で新しい管理画面を開く（押さずに出る）
+      setTimeout(function(){ try { location.replace(url); } catch (e) {} }, 300);
+      setTimeout(function(){ document.getElementById('alt').hidden = false; }, 4000);
+    }
+    try { google.script.url.getLocation(function(l){ move(l && l.parameter && l.parameter.k); }); }
+    catch (e) { move(''); }
   })();
 </script>
 </body>
