@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>営業の予定（試作）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{--bg:#f3f6f9;--card:#fff;--ink:#10223a;--mute:#5a6b80;--line:#dbe4ec;--acc:#1f6b4f;--acc2:#e3f1ea;--hot:#d9480f;--hot2:#ffe8d9;--sky:#0e5c8a;--sky2:#e2f0fa}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -66,7 +68,7 @@ input[type=text],input[type=time],input[type=date],select,textarea{width:100%;fo
 .bar{height:8px;border-radius:99px;background:#e6edf3;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
 .now small{color:var(--mute);font-size:13px}
 .cm{display:flex;gap:8px;margin-top:8px}.cm input{flex:1}.cm button{flex:none}
-.pk{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}.pk button{min-height:40px;font-size:14px;padding:4px}
+.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px}.pk button{min-height:40px;font-size:14px;padding:4px}
 .pk button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .lst{border:1px solid var(--line);border-radius:12px;max-height:260px;overflow:auto;margin-top:6px;background:#fff}
 .lst button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:700;min-height:52px;padding:8px 12px}
@@ -81,6 +83,13 @@ input[type=text],input[type=time],input[type=date],select,textarea{width:100%;fo
 .mv{display:flex;align-items:center;gap:8px;margin:-2px 0 8px 22px;padding:6px 10px;border-left:3px dashed var(--line);font-size:13px;color:var(--mute)}
 .mv.ok b{color:var(--acc)}.mv.ng{border-left-color:#b3261e;background:#fde2e1;color:#7a1712;border-radius:0 10px 10px 0}.mv.ng b{color:#b3261e}.mv.tight{border-left-color:var(--hot);background:var(--hot2);color:#7a3300;border-radius:0 10px 10px 0}
 .warn{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:14px}.warn.ng{background:#fde2e1;color:#7a1712}.warn.ok{background:var(--acc2);color:#145a39}.warn.tight{background:var(--hot2);color:#7a3300}
+.lst .mn{float:right;font-size:12px;font-weight:700;color:var(--sky);margin-left:6px}
+.base{font-size:13px;color:var(--mute);margin:6px 0 0}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.slots button{min-height:40px;font-size:14px;border-radius:99px;padding:2px 12px}
+.slots button.tight{border-color:var(--hot);color:var(--hot)}.slots button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+#pmap{height:320px;border:1px solid var(--line);border-radius:12px;margin-top:6px}
+.leaflet-popup-content button{min-height:38px;margin-top:6px;background:var(--acc);color:#fff;border:0;width:100%}
+.mapkey{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-top:6px}.mapkey i{display:inline-block;width:12px;height:12px;border-radius:99px;margin-right:4px;vertical-align:-1px}
 .msg{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:10;display:none;max-width:90%}
 </style>
 </head>
@@ -212,7 +221,26 @@ function placeList(){const q=kana(pq),recent=[...new Set(EV.filter(x=>x.who===me
   :pick==='cust'?CUST.map(r=>({n:r[0],y:r[1],sub:'コース '+r[2],kind:'今のお客さん'}))
   :recent.map(n=>({n,y:'',sub:'前に入れた行き先',kind:''}));
  if(q)l=l.filter(x=>kana(x.n).includes(q)||kana(x.y).includes(q));
+ /* 2026-12-21 勝江さん決定：その日の前後の予定から近い順に並べ、車で何分かを添える */
+ const an=anchorsOf(f);
+ if(an.length&&pick!=='area'){l.forEach(x=>{x.m=nearMin(x,an)});l.sort((a,b)=>(a.m==null?1e9:a.m)-(b.m==null?1e9:b.m))}
  return l;}
+/* 前後の予定（近さを測るもと）：入れようとしている時間の前と後の予定。時間が無ければその日の全部 */
+function anchorsOf(e){if(!e||!e.day)return [];const l=evOf(me,e.day).filter(x=>x.id!==e.id&&posOf(x));if(!e.t)return l;
+ const prev=l.filter(x=>x.t<=e.t).pop(),next=l.find(x=>x.t>e.t);return [prev,next].filter(Boolean).length?[prev,next].filter(Boolean):l;}
+function nearMin(x,an){const o={place:x.n,zone:x.zone||''};let m=null;an.forEach(a=>{const t=trip(a,o);if(t&&(m==null||t.min<m))m=t.min});return m;}
+/* 2026-12-21 勝江さん決定：行き先を選んだら、間に合う時間を出して押すだけで入れる */
+function freeSlots(e){if(!e.place||!posOf(e))return null;const l=evOf(me,e.day).filter(x=>x.id!==e.id),st=stayOf(e),out=[];
+ for(let s=toM('08:30');s+st<=toM('17:30');s+=15){const c=Object.assign({},e,{t:toT(s)});
+  if(l.some(x=>s<toM(x.t)+stayOf(x)&&toM(x.t)<s+st))continue;
+  const prev=l.filter(x=>x.t<=c.t).pop(),next=l.find(x=>x.t>c.t);let cls='ok';
+  for(const g of [prev&&gap(prev,c),next&&gap(c,next)]){if(!g)continue;if(g.cls==='ng'){cls='ng';break}if(g.cls==='tight')cls='tight'}
+  if(cls!=='ng')out.push([c.t,cls]);}
+ return out;}
+function slotView(e){const sl=freeSlots(e);if(sl==null)return '';
+ if(!sl.length)return `<div class="warn ng">この日は、ここへ間に合う空き時間がありません。別の日にするか、ほかの予定を動かしてください。</div>`;
+ const sh=sl.filter((x,i)=>i===0||toM(x[0])-toM(sl[i-1][0])>=30||x[1]!==sl[i-1][1]).slice(0,10);
+ return `<div class="near"><b>間に合う時間（押すと時間に入ります）</b><div class="slots">${sh.map(([t,c])=>`<button data-slot="${t}" class="${c}" aria-pressed="${e.t===t}">${t}${c==='tight'?'　ぎりぎり':''}</button>`).join('')}</div><p class="base">前後の予定に重ならず、車の移動が間に合う時間です（8:30〜17:30）。</p></div>`;}
 function nearOf(z){if(!z)return [];const own=(MINE[me]||[]),inC=c=>z.startsWith('c:')?c===z.slice(2):z.startsWith('o:')?officeOf(c)===z.slice(2):false;
  if(z.startsWith('c:')||z.startsWith('o:'))return own.filter(r=>inC(r[4])).map(r=>[r[0],'見込み'+r[3]]).concat(CUST.filter(r=>inC(r[2])).map(r=>[r[0],'お客さん']));
  const hit=r=>r[2].indexOf(z)===0||({'姫路の西の方':/網干|たつの|相生/,'姫路の東の方':/飾磨|高砂|加古川/,'播磨の北の方':/加西|神崎|朝来|多可|西脇/,'神戸の方':/神戸|明石/,'三田・丹波の方':/三田|丹波/}[z]||/^$/).test(r[2]);
@@ -220,23 +248,37 @@ function nearOf(z){if(!z)return [];const own=(MINE[me]||[]),inC=c=>z.startsWith(
 function nearView(e){const l=nearOf(e.zone);if(!e.zone)return '';const on=String(e.memo||'');
  return `<div class="near"><b>この辺りで寄れる所（押すとメモに入ります）</b>${l.length?`<div class="chips">${l.map(([n,k])=>`<button data-nr="${esc(n)}" aria-pressed="${on.includes(n)}">${esc(n)}<small style="font-weight:400;color:inherit;opacity:.75">　${esc(k)}</small></button>`).join('')}</div>`:'<p style="margin:4px 0 0;font-size:13px;color:var(--mute)">この辺りに自分の営業先・お客さんはまだありません。飛び込みで回るときはメモに書いてください</p>'}</div>`;}
 function placePicker(e){const l=placeList();
- return `<div class="pk"><button data-pk="mine" aria-pressed="${pick==='mine'}">自分の営業先</button><button data-pk="cust" aria-pressed="${pick==='cust'}">今のお客さん</button><button data-pk="area" aria-pressed="${pick==='area'}">営業所・コース</button><button data-pk="recent" aria-pressed="${pick==='recent'}">前に入れた所</button></div>
- <input type="text" id="pq" value="${esc(pq)}" placeholder="名前で探す（ひらがなでも）" autocomplete="off">
- ${pick==='area'?`<div class="seg" style="margin-top:8px">${Object.keys(OFFICES).map(o=>`<button data-of="${o}" aria-pressed="${office===o}" style="min-height:40px">${o}</button>`).join('')}</div>`:''}<div class="lst" id="pl">${plHtml(l)}</div>
+ return `<div class="pk"><button data-pk="mine" aria-pressed="${pick==='mine'}">自分の営業先</button><button data-pk="cust" aria-pressed="${pick==='cust'}">今のお客さん</button><button data-pk="area" aria-pressed="${pick==='area'}">営業所・コース</button><button data-pk="recent" aria-pressed="${pick==='recent'}">前に入れた所</button><button data-pk="map" aria-pressed="${pick==='map'}">地図で選ぶ</button></div>
+ ${pick==='map'?`<div id="pmap" role="application" aria-label="行き先を選ぶ地図"></div><div class="mapkey"><span><i style="background:#d9480f"></i>自分の営業先</span><span><i style="background:#0e5c8a"></i>今のお客さん</span><span><i style="background:#10223a"></i>この日の予定</span></div><p class="base">印を押して「ここにする」で行き先に入ります。</p>`:`<input type="text" id="pq" value="${esc(pq)}" placeholder="名前で探す（ひらがなでも）" autocomplete="off">
+ ${(()=>{const an=anchorsOf(f);return an.length&&pick!=='area'?`<p class="base">${esc(an.map(a=>a.t+'の「'+a.place+'」').join('と'))}から近い順です</p>`:''})()}`}
+ ${pick==='area'?`<div class="seg" style="margin-top:8px">${Object.keys(OFFICES).map(o=>`<button data-of="${o}" aria-pressed="${office===o}" style="min-height:40px">${o}</button>`).join('')}</div>`:''}${pick==='map'?'':`<div class="lst" id="pl">${plHtml(l)}</div>`}
  <label for="fp" style="font-weight:400;font-size:14px;color:var(--mute);margin:10px 0 4px">リストに無いときは、ここに手で書く</label><input type="text" id="fp" value="${e.free?esc(e.place):''}" placeholder="例：姫路市内 飛び込み（飾磨区）">`;}
-const plHtml=l=>l.length?l.slice(0,60).map(x=>`<button class="${x.head?'hd':''}" data-pp="${esc(x.n)}" data-ps="${esc(x.sub)}" data-pkind="${esc(x.kind)}" data-pz="${esc(x.zone||'')}">${x.rk?`<span class="rk">見込み${esc(x.rk)}</span>`:''}${esc(x.n)}<small>${esc(x.sub)}</small></button>`).join(''):`<p class="none">${pick==='mine'?'自分の営業先に見つかりません。「今のお客さん」も見てください':pick==='cust'?'今のお客さんに見つかりません':pick==='area'?(office||pq?'見つかりません。下の欄に手で書いてください':'上で営業所を選ぶと、管轄のコースが出ます'):'まだありません'}</p>`;
+const plHtml=l=>l.length?l.slice(0,60).map(x=>`<button class="${x.head?'hd':''}" data-pp="${esc(x.n)}" data-ps="${esc(x.sub)}" data-pkind="${esc(x.kind)}" data-pz="${esc(x.zone||'')}">${x.m!=null?`<span class="mn">🚗${hm(x.m)}</span>`:''}${x.rk?`<span class="rk">見込み${esc(x.rk)}</span>`:''}${esc(x.n)}<small>${esc(x.sub)}</small></button>`).join(''):`<p class="none">${pick==='mine'?'自分の営業先に見つかりません。「今のお客さん」も見てください':pick==='cust'?'今のお客さんに見つかりません':pick==='area'?(office||pq?'見つかりません。下の欄に手で書いてください':'上で営業所を選ぶと、管轄のコースが出ます'):'まだありません'}</p>`;
 function sheetView(){const e=f;
  return `<div class="sheet" data-close><div role="dialog" aria-label="予定"><h2>${e.id?'予定を直す':'予定を足す'}</h2>
  <div class="row2"><div><label for="fd">日にち</label><input type="date" id="fd" value="${esc(e.day)}"></div><div><label for="ft">時間</label><input type="time" id="ft" value="${esc(e.t)}"></div></div>
  <label>何をしに</label><div class="seg">${KINDS.map(k=>`<button data-k="${k[0]}" aria-pressed="${e.kind===k[0]}">${k[0]}</button>`).join('')}</div>
- <label>行き先</label>${e.place&&!e.free?`<div class="chosen"><div>${esc(e.place)}<small>${esc(e.sub||'')}</small></div><button data-repick>選び直す</button></div>${nearView(e)}`:placePicker(e)}
+ <label>行き先</label>${e.place&&!e.free?`<div class="chosen"><div>${esc(e.place)}<small>${esc(e.sub||'')}</small></div><button data-repick>選び直す</button></div>${slotView(e)}${nearView(e)}`:placePicker(e)}
  <label>そこにいる時間</label><div class="seg">${[15,30,45,60,90,120].map(m=>`<button data-st="${m}" aria-pressed="${stayOf(e)===m}">${hm(m)}</button>`).join('')}</div>
  <div id="chk">${checkNew(e)}</div>
  <label for="fm">メモ（なくてもよい）</label><input type="text" id="fm" value="${esc(e.memo)}" placeholder="例：見積もりを出す">
  <button class="go" data-ok>${e.id?'直す':'入れる'}</button>${e.id?'<button class="ghost" data-del style="color:#b3261e">この予定を消す</button>':''}<button class="ghost" data-cancel>やめる</button></div></div>`;}
 function draw(){document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
  $('main').innerHTML=view==='me'?meView():bossView();
- const old=document.querySelector('.sheet');if(old)old.remove();if(sheet)document.body.insertAdjacentHTML('beforeend',sheetView());}
+ const old=document.querySelector('.sheet');if(old)old.remove();if(sheet)document.body.insertAdjacentHTML('beforeend',sheetView());
+ initMap();}
+let pmap=null;
+function initMap(){if(pmap){pmap.remove();pmap=null}const el=$('pmap');if(!el)return;
+ if(!window.L){el.innerHTML='<p class="none" style="padding:14px">地図を読み込めませんでした。ほかの選び方を使ってください</p>';return}
+ pmap=L.map(el,{zoomControl:true});
+ L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'}).addTo(pmap);
+ const pts=[],mk=(ll,color,html,r)=>{pts.push(ll);L.circleMarker(ll,{radius:r||9,color:'#fff',weight:2,fillColor:color,fillOpacity:.95}).addTo(pmap).bindPopup(html)};
+ const btn=(n,sub,kind)=>`<b>${esc(n)}</b><br><small>${esc(sub)}</small><button data-pp="${esc(n)}" data-ps="${esc(sub)}" data-pkind="${esc(kind)}" data-pz="">ここにする</button>`;
+ (MINE[me]||[]).forEach(r=>{const ll=posOf({place:r[0]});if(ll)mk(ll,'#d9480f',btn(r[0],r[2]+'　見込み'+r[3],'新規訪問'))});
+ CUST.forEach(r=>{const ll=posOf({place:r[0]});if(ll)mk(ll,'#0e5c8a',btn(r[0],'コース '+r[2],'今のお客さん'))});
+ evOf(me,f.day).filter(x=>x.id!==f.id).forEach(x=>{const ll=posOf(x);if(ll)mk(ll,'#10223a',`<b>${esc(x.t)} ${esc(x.place)}</b><br><small>この日の予定</small>`,7)});
+ if(pts.length)pmap.fitBounds(pts,{padding:[24,24],maxZoom:13});else pmap.setView([34.85,134.8],10);
+ setTimeout(()=>pmap&&pmap.invalidateSize(),60);}
 const grab=()=>{const g=id=>($(id)||{}).value||'';f.day=g('fd')||f.day;f.t=g('ft')||f.t;if($('fp')&&g('fp').trim()){f.place=g('fp').trim();f.free=1;f.sub=''}f.memo=g('fm')};
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-close]');if(!b)return;const t=b.dataset;
  if('close' in t&&e.target!==b)return;
@@ -247,11 +289,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if('new' in t){f={day,t:'10:00',kind:'',place:'',memo:''};pq='';pick=(MINE[me]||[]).length?'mine':'cust';sheet=1;draw();return}
  if(t.of){grab();office=office===t.of?'':t.of;draw();return}
  if(t.pk){grab();if(f.free&&!($('fp')||{}).value)f.place='';pick=t.pk;draw();return}
- if(t.pp){grab();f.place=t.pp;f.sub=t.ps;f.zone=t.pz||'';f.free=0;if(!f.kind&&t.pkind)f.kind=t.pkind;draw();return}
+ if(t.pp){grab();if(pmap)pmap.closePopup();f.place=t.pp;f.sub=t.ps;f.zone=t.pz||'';f.free=0;if(!f.kind&&t.pkind)f.kind=t.pkind;draw();return}
  if(t.nr){grab();const m=String(f.memo||''),n=t.nr;f.memo=m.includes(n)?m.split('・').filter(x=>x&&x!==n).join('・'):(m?m+'・':'')+n;draw();return}
  if('repick' in t){grab();f.place='';f.sub='';f.zone='';pq='';draw();return}
  if(t.ed){const x=EV.find(y=>y.id===t.ed);f=Object.assign({},x);pq='';sheet=1;draw();return}
  if(t.k){grab();f.kind=t.k;if(!f.stayset)f.stay=STAY[t.k];draw();return}
+ if(t.slot){grab();f.t=t.slot;draw();return}
  if(t.st){grab();f.stay=Number(t.st);f.stayset=1;draw();return}
  if('cancel' in t||'close' in t){sheet=null;draw();return}
  if('del' in t){EV=EV.filter(x=>x.id!==f.id);save();sheet=null;toast('消しました');draw();return}
