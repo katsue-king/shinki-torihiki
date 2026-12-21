@@ -239,7 +239,7 @@ function freeSlots(e){if(!e.place||!posOf(e))return null;const l=evOf(me,e.day).
  return out;}
 function slotView(e){const sl=freeSlots(e);if(sl==null)return '';
  if(!sl.length)return `<div class="warn ng">この日は、ここへ間に合う空き時間がありません。別の日にするか、ほかの予定を動かしてください。</div>`;
- const sh=sl.filter((x,i)=>i===0||toM(x[0])-toM(sl[i-1][0])>=30||x[1]!==sl[i-1][1]).slice(0,10);
+ const sh=[];sl.forEach(x=>{const k=sh[sh.length-1];if(!k||toM(x[0])-toM(k[0])>=30||x[1]!==k[1])sh.push(x)});sh.splice(12);
  return `<div class="near"><b>間に合う時間（押すと時間に入ります）</b><div class="slots">${sh.map(([t,c])=>`<button data-slot="${t}" class="${c}" aria-pressed="${e.t===t}">${t}${c==='tight'?'　ぎりぎり':''}</button>`).join('')}</div><p class="base">前後の予定に重ならず、車の移動が間に合う時間です（8:30〜17:30）。</p></div>`;}
 function nearOf(z){if(!z)return [];const own=(MINE[me]||[]),inC=c=>z.startsWith('c:')?c===z.slice(2):z.startsWith('o:')?officeOf(c)===z.slice(2):false;
  if(z.startsWith('c:')||z.startsWith('o:'))return own.filter(r=>inC(r[4])).map(r=>[r[0],'見込み'+r[3]]).concat(CUST.filter(r=>inC(r[2])).map(r=>[r[0],'お客さん']));
