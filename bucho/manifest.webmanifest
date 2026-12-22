@@ -1,0 +1,17 @@
+{
+  "id": "/shinki-torihiki/bucho/",
+  "name": "部長のホーム",
+  "short_name": "部長のホーム",
+  "lang": "ja",
+  "start_url": "/shinki-torihiki/bucho/",
+  "scope": "/shinki-torihiki/bucho/",
+  "display": "standalone",
+  "background_color": "#1b1e24",
+  "theme_color": "#203b59",
+  "icons": [
+    { "src": "icon-bucho-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-bucho-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-bucho-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-bucho-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
