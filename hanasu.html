@@ -31,7 +31,7 @@ const go=()=>{if(!SR){say('この欄を押して、キーボードで入れて�
 $('re').onclick=()=>{if($('re').textContent==='消して話し直す')t.value='';stop();quiet=0;$('re').textContent='消して話し直す';btn();setTimeout(go,150)};
 t.addEventListener('focus',()=>{stop();say('書き直せます');$('re').textContent='続けて話す'});t.addEventListener('input',btn);
 const back=()=>{done=true;stop();window.close();setTimeout(()=>say('このタブを閉じてください'),600)};
-$('no').onclick=back;$('ok').onclick=()=>{const x=t.value.trim();if(!x)return;done=true;window.opener.postMessage({koe:ID,text:x,send:SEND},O);back()};
+$('no').onclick=back;$('ok').onclick=()=>{const x=t.value.trim();if(!x)return;stop();$('ok').disabled=true;say('送っています');const f=e=>{if(e.origin===O&&e.data&&e.data.koeok===ID){clearTimeout(T);removeEventListener('message',f);back()}},T=setTimeout(()=>{removeEventListener('message',f);btn();say('元の画面に届きません。もう一度「'+$('ok').textContent+'」を押してください')},4000);addEventListener('message',f);try{window.opener.postMessage({koe:ID,text:x,send:SEND},O)}catch(e){}};
 addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(on){stop();say('止まりました');$('re').textContent='続けて話す'}}});
 if(good)go();else say('元の画面の「話す」から開いてください');
 }</script></body></html>
