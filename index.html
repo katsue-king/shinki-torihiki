@@ -1547,6 +1547,16 @@ function eMapArea(){
   document.getElementById('mpArea').innerHTML=`<div class="hint">まだ取れていない食数＝契約済み・見送り以外の営業先の「今の食数」の合計（全部で ${tot}食）</div><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;border-bottom:1px solid var(--line)"><th>市町</th><th>営業先</th><th>まだ取れて<br>いない食数</th><th>今の業者（食数）</th>${(d.all&&eKatsue())?'<th>競合を<br>見た</th>':''}</tr>`+
     L2.map(a=>`<tr style="border-bottom:1px solid var(--line);vertical-align:top"><td>${eEsc(a.city)}</td><td>${a.n}</td><td><b>${a.open}</b>${a.won?`<div class="hint">取れた ${a.won}</div>`:''}</td><td>${Object.entries(a.rv).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span style="color:${MAPC[k]||'#555'}">●</span>${eEsc(k==='なし'?'弁当なし':k)} ${v}`).join('<br>')}</td>${(d.all&&eKatsue())?`<td>${a.seen||''}</td>`:''}</tr>`).join('')+'</table>';
 }
+// 2026-12-23 勝江さん「部長のホームでボタンを押したらそのまま見れるように」：事務所の動きだけの画面（?nippo=1&ugoki=1&k=…）
+async function eUgoki(day){
+  document.getElementById('eFoot').hidden=true;
+  nDay=day||new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const want=nDay;
+  document.getElementById('eigyo').innerHTML=`<section><h2>事務所の動き</h2><div class="body"><div class="nday"><button onclick="eUgokiMove(-1)">◀ 前の日</button><input type="date" aria-label="見る日" value="${nDay}" onchange="eUgoki(this.value)"><button onclick="eUgokiMove(1)">次の日 ▶</button></div></div></section><div id="nRes"><div class="hint">読み込み中…</div></div>`;
+  const put=h=>{const x=document.getElementById('nRes');if(x&&nDay===want)x.innerHTML=h;};
+  try{const r=await eRun('jimuMieru',eCode(),nDay.replace(/-/g,'/'));put(r?mieruHtml(r):'<div class="hint">この画面は勝江さんだけが見られます</div>');}catch(e){put('<div class="hint">'+eEsc(e.message||e)+'</div>');}
+  window.scrollTo(0,0);
+}
+function eUgokiMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);eUgoki(d.toISOString().slice(0,10));}
 function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);eNippo(d.toISOString().slice(0,10));}
 // 日報のLINEのリンク（?nippo=1&k=合言葉）から開いたとき
 (function(){
@@ -1554,6 +1564,7 @@ function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTC
   if(!q.get('nippo')) return;
   const k=q.get('k'); if(k){ setVal('合言葉',k); try{localStorage.setItem('shinki_code',k);localStorage.setItem('shinki_pass',k);localStorage.removeItem('myrole');}catch(e){} whoAmI(); }
   // 2026-12-18 勝江さん「事務所の動きボタンを押したら何も出ない」：だれかが分かってから日報を出す（事務所の動きは勝江さんだと分かったときだけ出るため）
+  if(q.get('ugoki')){ setTimeout(()=>{eTab('e');eUgoki();},0); return; }
   let n=0;(function go(){ if(k&&n++<30){let r=null;try{r=localStorage.getItem('myrole');}catch(e){} if(r===null){setTimeout(go,300);return;}} eTab('e'); eNippo(); })();
 })();
 // ----- 訪問の時刻と場所（ボタンを押した時だけ。ずっと追いかけることはしない） -----
