@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="robots" content="noindex"><title>話す</title>
+<!-- 2026-12-23 勝江さん「このボタンを押したらマイクが入ってそのまま喋れるってやつにしてほしい」。グーグルの画面の中ではマイクが使えないので、この1枚を開いて聞き取り、言葉だけを元の画面へ返す。声も言葉もここには残さない -->
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}body{display:flex;flex-direction:column;gap:14px;padding:16px;background:#fff;color:#13212e;font:700 22px/1.45 "Noto Sans JP","Yu Gothic",system-ui,sans-serif;line-break:strict;word-break:auto-phrase}
+#s{display:flex;align-items:center;gap:14px;font-size:27px;line-height:1.3}#s i{flex:none;width:58px;height:58px;border-radius:50%;background:#7b8fa3;display:grid;place-items:center;color:#fff}#s.on i{background:#c8321e;animation:p 1.3s infinite}@keyframes p{0%{box-shadow:0 0 0 0 #c8321e88}100%{box-shadow:0 0 0 20px #c8321e00}}@media(prefers-reduced-motion:reduce){#s.on i{animation:none;box-shadow:0 0 0 7px #c8321e55}}
+textarea{flex:1;min-height:150px;width:100%;border:4px solid #0b4f8a;border-radius:18px;padding:14px;font-family:inherit;font-weight:700;font-size:27px;line-height:1.5;color:inherit;resize:none}
+button{font:inherit;border:0;border-radius:18px;min-height:78px;font-size:27px;width:100%}#ok{background:#1d6337;color:#fff}#ok:disabled{background:#d5dde6;color:#46586a}.r{display:grid;grid-template-columns:1fr 1fr;gap:12px}.r button{background:#eef3f8;color:#0b4f8a;min-height:62px;font-size:22px}
+</style></head><body>
+<div id="s" role="status"><i><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></i><span id="m">マイクを入れています</span></div>
+<textarea id="t" aria-label="話した言葉"></textarea>
+<button id="ok" disabled>送る</button>
+<div class="r"><button id="re">消して話し直す</button><button id="no">やめる</button></div>
+<script>{
+const q=new URLSearchParams(location.hash.slice(1)),O=q.get('o')||'',ID=q.get('i')||'',SEND=q.get('s')==='1',$=i=>document.getElementById(i),t=$('t'),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const good=/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(O)&&window.opener;
+$('ok').textContent=SEND?'送る':'これでよい';
+let r=null,on=false,base='',quiet=0,done=false;
+const say=(x,a)=>{$('m').textContent=x;$('s').className=a?'on':''},btn=()=>{$('ok').disabled=!t.value.trim()||!good};
+const stop=()=>{on=false;if(r){const x=r;r=null;try{x.abort()}catch(e){}}};
+const go=()=>{if(!SR){say('この欄を押して、キーボードで入れてください');return}
+ const x=r=new SR();x.lang='ja-JP';x.interimResults=true;x.continuous=false;on=true;base=t.value;let heard=0,bad='';
+ x.onstart=()=>{if(r===x)say('どうぞ、話してください',1)};
+ x.onresult=e=>{if(r!==x)return;let s='';for(const y of e.results)s+=y[0].transcript;if(s){heard=1;quiet=0;t.value=base+(base&&!/[。、\s]$/.test(base)?'、':'')+s;t.scrollTop=t.scrollHeight;btn()}};
+ x.onerror=e=>{bad=e.error};
+ x.onend=()=>{if(r!==x||done)return;r=null;if(!heard)quiet++;
+  if(bad==='not-allowed'||bad==='service-not-allowed'){on=false;say('マイクを「許可」にしてください');$('re').textContent='もう一度';return}
+  if(bad==='network'||bad==='audio-capture'||bad==='language-not-supported'){on=false;say('声が聞き取れません。欄を押して、キーボードで入れてください');return}
+  if(quiet>=3){on=false;say(t.value?'止まりました':'声が聞こえません');$('re').textContent=t.value?'続けて話す':'もう一度';return}
+  setTimeout(()=>{if(on&&!r)go()},120)};
+ try{x.start()}catch(e){say('マイクが始まりません。「もう一度」を押してください');$('re').textContent='もう一度'}};
+$('re').onclick=()=>{if($('re').textContent==='消して話し直す')t.value='';stop();quiet=0;$('re').textContent='消して話し直す';btn();setTimeout(go,150)};
+t.addEventListener('focus',()=>{stop();say('書き直せます');$('re').textContent='続けて話す'});t.addEventListener('input',btn);
+const back=()=>{done=true;stop();window.close();setTimeout(()=>say('このタブを閉じてください'),600)};
+$('no').onclick=back;$('ok').onclick=()=>{const x=t.value.trim();if(!x)return;done=true;window.opener.postMessage({koe:ID,text:x,send:SEND},O);back()};
+addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(on){stop();say('止まりました');$('re').textContent='続けて話す'}}});
+if(good)go();else say('元の画面の「話す」から開いてください');
+}</script></body></html>
