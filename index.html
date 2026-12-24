@@ -583,6 +583,10 @@ whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('
   #bigBox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
   #bigBox[hidden]{display:none}
   #bigBox img{max-width:100%;max-height:100%}
+  body.ugoki>*:not(#eigyo):not(#toast):not(script){display:none!important} body.ugoki #eigyo{padding-top:12px;padding-bottom:24px}
+  body.ugoki .ugTop{display:flex;align-items:center;gap:14px;margin-bottom:10px} body.ugoki .ugTop b{font-size:24px;white-space:nowrap} body.ugoki .ugTop button{font:inherit;font-size:18px;font-weight:700;min-height:52px;padding:0 16px;border:0;border-radius:12px;background:#0a3d73;color:#fff;white-space:nowrap}
+  body.ugoki #eigyo .nday{margin-bottom:12px} body.ugoki #eigyo .nday button{flex:1;min-height:52px;font-size:18px;font-weight:700;white-space:nowrap} body.ugoki #nRes>.hint{font-size:18px}
+  body.ugoki #nRes{word-break:auto-phrase} body.ugoki #nRes .body>div>span[style*="color"]{display:inline-block;white-space:nowrap} body.ugoki #nRes span[style*="translateX"]{white-space:nowrap} body.ugoki #nRes span[style*="translateX"]:nth-child(even){display:none}
   #eigyo .nday{display:flex;gap:6px;align-items:center}
   #eigyo .nday input{flex:1}
   #eigyo .nday button{font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
@@ -1551,11 +1555,13 @@ function eMapArea(){
 async function eUgoki(day){
   document.getElementById('eFoot').hidden=true;
   nDay=day||new Date(Date.now()+9*3600e3).toISOString().slice(0,10);const want=nDay;
-  document.getElementById('eigyo').innerHTML=`<section><h2>事務所の動き</h2><div class="body"><div class="nday"><button onclick="eUgokiMove(-1)">◀ 前の日</button><input type="date" aria-label="見る日" value="${nDay}" onchange="eUgoki(this.value)"><button onclick="eUgokiMove(1)">次の日 ▶</button></div></div></section><div id="nRes"><div class="hint">読み込み中…</div></div>`;
+  const nd=new Date(nDay+'T00:00:00Z'),nw=(nd.getUTCMonth()+1)+'月'+nd.getUTCDate()+'日（'+'日月火水木金土'[nd.getUTCDay()]+'）';
+  document.getElementById('eigyo').innerHTML=`<div class="ugTop"><button onclick="eUgokiBack()">◀ 戻る</button><b>${nw}</b></div><div class="nday"><button onclick="eUgokiMove(-1)">◀ 前の日</button><button onclick="eUgokiMove(1)">次の日 ▶</button></div><div id="nRes"><div class="hint">読み込み中…</div></div>`;
   const put=h=>{const x=document.getElementById('nRes');if(x&&nDay===want)x.innerHTML=h;};
   try{const r=await eRun('jimuMieru',eCode(),nDay.replace(/-/g,'/'));put(r?mieruHtml(r):'<div class="hint">この画面は勝江さんだけが見られます</div>');}catch(e){put('<div class="hint">'+eEsc(e.message||e)+'</div>');}
   window.scrollTo(0,0);
 }
+function eUgokiBack(){if(history.length>1)history.back();else window.close();}
 function eUgokiMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);eUgoki(d.toISOString().slice(0,10));}
 function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);eNippo(d.toISOString().slice(0,10));}
 // 日報のLINEのリンク（?nippo=1&k=合言葉）から開いたとき
@@ -1564,7 +1570,8 @@ function eNippoMove(n){const d=new Date(nDay+'T00:00:00Z');d.setUTCDate(d.getUTC
   if(!q.get('nippo')) return;
   const k=q.get('k'); if(k){ setVal('合言葉',k); try{localStorage.setItem('shinki_code',k);localStorage.setItem('shinki_pass',k);localStorage.removeItem('myrole');}catch(e){} whoAmI(); }
   // 2026-12-18 勝江さん「事務所の動きボタンを押したら何も出ない」：だれかが分かってから日報を出す（事務所の動きは勝江さんだと分かったときだけ出るため）
-  if(q.get('ugoki')){ setTimeout(()=>{eTab('e');eUgoki();},0); return; }
+  // 2026-12-24 勝江さん「部長のホームにボタンがあるから、そこから直で開けるように」：営業手帳の見出し・タブ・ボタンは出さず、事務所の動きだけにする（一覧の画面 eHome も動かさない）
+  if(q.get('ugoki')){ document.body.classList.add('ugoki'); document.title='事務所の動き'; setTimeout(()=>{document.getElementById('eigyo').hidden=false;eUgoki();},0); return; }
   let n=0;(function go(){ if(k&&n++<30){let r=null;try{r=localStorage.getItem('myrole');}catch(e){} if(r===null){setTimeout(go,300);return;}} eTab('e'); eNippo(); })();
 })();
 // ----- 訪問の時刻と場所（ボタンを押した時だけ。ずっと追いかけることはしない） -----
