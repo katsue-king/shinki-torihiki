@@ -63,7 +63,15 @@
   .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hint{font-size:12px;color:var(--sub);margin-top:4px}
   .err input,.err textarea,.err .chips span{border-color:var(--warn)}
-  .photo img{max-width:100%;border-radius:8px;margin-top:6px}
+  .f[data-k="納品場所の写真・動画"]>label{font-size:18px;font-weight:bold;color:var(--ink);margin-bottom:8px}
+  .gnb{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}.gnb button{min-height:58px;font-size:19px;font-weight:bold;border-radius:12px;border:2px solid var(--acc);background:#fff;color:var(--acc);padding:0 4px;white-space:nowrap}
+  .gnb.d{grid-template-columns:1fr 1fr;margin-top:8px}.gnb.d button{background:var(--acc);color:#fff}.gnb[hidden]{display:none}
+  #gnT{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#gnT:not(:empty){margin-bottom:10px}
+  .gnt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#33403a}.gnt img{width:100%;height:100%;object-fit:cover;margin:0;border-radius:0;display:block}
+  .gnt b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-size:34px;line-height:1;text-shadow:0 0 6px #000}.gnt small{position:absolute;left:0;right:0;bottom:0;padding:3px 0;background:rgba(0,0,0,.62);color:#fff;text-align:center;font-size:14px;font-weight:bold;line-height:1.3;white-space:nowrap}.gnt button{position:absolute;right:0;top:0;width:46px;height:46px;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:22px;border-radius:0 0 0 12px;padding:0}
+  #gnS{position:relative;overflow:hidden;max-width:616px;margin:10px auto 0;width:calc(100% - 24px);padding:12px 14px 18px;border-radius:12px;background:#fff;border:2px solid var(--acc);text-align:center;font-size:17px}#gnS[hidden]{display:none}
+  #gnS b{display:inline-block;font-size:20px}#gnS p{margin:2px 0}#gnS strong{display:block;font-size:30px;line-height:1.3;color:var(--acc)}#gnS i{position:absolute;left:0;bottom:0;height:8px;background:var(--acc)}
+  #gnS.ok{background:var(--acc2);color:var(--acc);padding-bottom:12px}#gnS.kire,#gnS.ng{border-color:var(--warn)}#gnS.kire b,#gnS.ng b{color:var(--warn)}#gnS div{display:flex;gap:8px;margin-top:8px}#gnS button{flex:1;min-height:52px;font-size:18px;font-weight:bold;border-radius:10px;border:2px solid var(--acc);background:#fff;color:var(--acc)}
   .mapbtn{margin-top:8px;width:100%;font-size:16px;padding:11px;border-radius:8px;border:1px solid var(--acc);background:var(--acc2);color:var(--acc);font-weight:bold}
   #mapPanel{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
   #mapPanel .top{background:var(--acc);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
@@ -89,6 +97,7 @@
 <body>
 <script>/* 字を大きく（2026-12-17 勝江さんの指示：福田部長は老眼なので大きめに） */try{if(localStorage.getItem('moji')==='big')document.documentElement.style.zoom='1.2';}catch(e){}</script>
 <header><h1>新規取引申請書</h1><div class="prog"><i id="bar"></i></div></header>
+<div id="gnS" role="status" hidden></div>
 <main id="form"></main>
 <div id="done"><h2>送信しました</h2><p id="doneMsg"></p><button onclick="location.reload()" style="font-size:16px;padding:12px 20px">続けて入力する</button></div>
 <footer id="foot"><button onclick="saveDraft(true)">一時保存</button><button class="main" onclick="submitForm()">送信する</button></footer>
@@ -100,6 +109,124 @@
   <div id="mapRes"><div class="hint" style="padding:4px">会社名だけで出ないときは、地名（姫路・加古川など）を足してください。</div></div>
 </div>
 
+<script>
+/* ===== 納品場所の写真・動画（2026-12-24 立案者：勝江さん） =====
+   カードを先に届け、写真・動画はそのあと1つずつ、小さく分けて送る。電波が切れたら続きから。
+   送り終わるまでスマホの中に残すので、画面を閉じても、次に営業手帳を開いた時に続きを送る。 */
+const GN={MAX:10,BYOU:60,OKISA:100*1048576,KO:256*1024,L:[],db:null,okuri:false,mikan:'',step:1048576,saki:100};
+// ----- スマホの中の置き場（中身と、進み具合を分けて置く）-----
+function gnDb(){return GN.db||(GN.db=new Promise(ok=>{try{const r=indexedDB.open('genba',1);r.onupgradeneeded=()=>{r.result.createObjectStore('m',{keyPath:'id'});r.result.createObjectStore('b');};r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);}catch(e){ok(null);}}));}
+function gnTx(names,mode,fn){return gnDb().then(d=>new Promise((ok,ng)=>{if(!d)return ng(new Error('置き場なし'));let v;const t=d.transaction(names,mode);t.oncomplete=()=>ok(v&&v.result);t.onerror=t.onabort=()=>ng(t.error);v=fn(t);}));}
+const gnM=x=>({id:x.id,no:x.no,k:x.k,t:x.t,n:x.n,off:x.off,jun:x.jun,at:x.at,e:x.e,naga:x.naga});
+async function gnOku(x,naka){try{await gnTx(naka?['m','b']:['m'],'readwrite',t=>{if(naka)t.objectStore('b').put(x.b,x.id);return t.objectStore('m').put(gnM(x));});x.nokoru=1;}catch(e){if(naka)x.nokoru=0;}}
+function gnKesu(x){GN.L=GN.L.filter(y=>y!==x);return gnTx(['m','b'],'readwrite',t=>{t.objectStore('m').delete(x.id);t.objectStore('b').delete(x.id);}).catch(()=>{});}
+async function gnNaka(x){if(!x.b)x.b=await gnTx(['b'],'readonly',t=>t.objectStore('b').get(x.id));return x.b;}
+// ----- 選ぶ -----
+const gnAi=/iPhone|iPad|iPod/.test(navigator.userAgent), gnKaku=()=>GN.L.filter(x=>!x.no);
+function gnToru(){if(gnAi)document.getElementById('gnC').click();else{const d=document.getElementById('gnD');d.hidden=!d.hidden;}}
+function gnTile(){const b=document.getElementById('gnT');if(!b)return;
+  b.innerHTML=gnKaku().map(x=>`<span class="gnt">${x.e?`<img src="${x.e}" alt="">`:'<i></i>'}${x.k==='v'?'<b>&#9654;</b>'+(x.naga?'<small>はじめの1分</small>':''):''}<button type="button" data-gx="${x.id}" aria-label="消す">✕</button></span>`).join('');applyIf();}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gx]');if(!b)return;const x=GN.L.find(y=>y.id===b.dataset.gx);if(x){x.yame=1;gnKesu(x).then(gnTile);}});
+async function gnIreru(el){GN.yomi=(GN.yomi||0)+1;try{await gnIreru2(el);}finally{GN.yomi--;}}
+async function gnIreru2(el){
+  const fs=[...el.files];el.value='';const d=document.getElementById('gnD');if(d)d.hidden=true;
+  for(const f of fs){
+    if(gnKaku().length>=GN.MAX){toast('写真・動画は'+GN.MAX+'件までです');break;}
+    const v=/^video\//.test(f.type)||(!f.type&&/\.(mp4|mov|3gp|webm)$/i.test(f.name)),x={id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:'',k:v?'v':'p',off:0,jun:0,at:Date.now(),e:''};
+    try{
+      if(v){
+        if(f.size>GN.OKISA&&!window.VideoEncoder){toast('この動画は大きすぎます。1分より短く撮ってください');continue;}
+        x.b=f;x.t=/^video\/[\w.+-]+$/.test(f.type)?f.type:'video/mp4';x.n=f.size;
+      }else{const p=await gnShashin(f);x.b=p.b;x.e=p.e;x.t='image/jpeg';x.n=p.b.size;x.jun=1;}
+    }catch(e){toast('この写真は読めませんでした');continue;}
+    GN.L.push(x);gnTile();await gnOku(x,true);
+    if(v)gnJunbi(x);
+  }
+}
+function gnE(src,w,h,m,q){const s=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;}
+function gnShashin(f){return new Promise((ok,ng)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>{URL.revokeObjectURL(u);ng();};
+  i.onload=()=>{const c=gnE(i,i.naturalWidth,i.naturalHeight,1600);const e=gnE(c,c.width,c.height,240).toDataURL('image/jpeg',.7);URL.revokeObjectURL(u);c.toBlob(b=>b?ok({b,e}):ng(),'image/jpeg',.8);};i.src=u;});}
+/* 動画の最初の1こまを小さい絵にする。出せないスマホでは、印だけ */
+function gnKoma(f,naga){return new Promise(ok=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let z=0;const end=e=>{if(z)return;z=1;URL.revokeObjectURL(u);v.removeAttribute('src');ok(e||'');};
+  v.muted=true;v.playsInline=true;v.preload='auto';v.onerror=()=>end();setTimeout(end,8000);v.onloadeddata=()=>{if(naga&&v.duration>GN.BYOU+1&&window.VideoEncoder)naga();v.currentTime=Math.min(.1,(v.duration||1)/2);};
+  v.onseeked=()=>{try{end(gnE(v,v.videoWidth,v.videoHeight,240).toDataURL('image/jpeg',.7));}catch(e){end();}};v.src=u;});}
+// ----- 動画をスマホの中で小さくする（1分まで・横1280まで）。できないスマホでは、元のまま分けて送る -----
+let gnBuhin=null;
+function gnYomu(){return gnBuhin||(gnBuhin=new Promise((ok,ng)=>{const s=document.createElement('script');s.src='douga.js';s.onload=()=>window.DougaBuhin?ok(window.DougaBuhin):ng();s.onerror=ng;document.head.appendChild(s);}).catch(e=>{gnBuhin=null;throw e;}));}
+async function gnChiisaku(f,susumi){
+  const D=await gnYomu(),input=new D.Input({source:new D.BlobSource(f),formats:D.F}),output=new D.Output({format:new D.Mp4OutputFormat({fastStart:'in-memory'}),target:new D.BufferTarget()});
+  const tr=await input.getPrimaryVideoTrack(),w=await tr.getDisplayWidth(),h=await tr.getDisplayHeight(),s=Math.min(1,1280/Math.max(w,h)),g=n=>Math.max(2,Math.round(n*s/2)*2);
+  const c=await D.Conversion.init({input,output,tracks:'primary',showWarnings:false,trim:{start:0,end:GN.BYOU},video:{width:g(w),height:g(h),fit:'fill',codec:'avc',bitrate:1800000,frameRate:30,forceTranscode:true,allowTransformationMetadata:false}});
+  if(!c.isValid||c.discardedTracks.some(d=>d.track.type==='audio'||d.track===tr))throw new Error('小さくできない');
+  let ato=Date.now(),t;c.onProgress=p=>{ato=Date.now();susumi(p);};
+  const tomaru=new Promise((_,ng)=>{t=setInterval(()=>{if(Date.now()-ato>30000)ng(new Error('進まない'));},2000);});
+  try{await Promise.race([c.execute(),tomaru]);}catch(e){try{c.cancel();}catch(_){}throw e;}finally{clearInterval(t);}
+  return new Blob([output.target.buffer],{type:'video/mp4'});
+}
+let gnRetsu=Promise.resolve();
+function gnJunbi(x){return x.jb||(x.jb=gnRetsu=gnRetsu.then(async()=>{
+  if(x.yame)return;const f=await gnNaka(x);if(!f){x.dame=1;return;}
+  if(!x.e){x.e=await gnKoma(f,()=>{x.naga=1;});if(!x.no)gnTile();gnOku(x);}
+  if(window.VideoEncoder){try{const b=await gnChiisaku(f,p=>{x.p=p;gnMiseru();});if(b.size&&(b.size<f.size||f.size>GN.OKISA)){x.b=b;x.n=b.size;x.t='video/mp4';}}catch(e){console.log('元のまま送る',e&&e.message);}}
+  x.jun=1;if(x.yame)return;if(x.n>GN.OKISA)x.dame='この動画は大きすぎます';await gnOku(x,true);
+}).catch(()=>{x.jun=1;}));}
+// ----- 送る -----
+function gnKiku(...a){return new Promise((ok,ng)=>{const t=setTimeout(()=>ng(new TypeError('時間切れ')),90000);google.script.run.withSuccessHandler(r=>{clearTimeout(t);ok(r);}).withFailureHandler(e=>{clearTimeout(t);ng(e);}).genbaPut(...a);});}
+const gn64=b=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ng(new Error('読めない'));r.readAsDataURL(b);});
+let gnOkiru=null;const gnMatsu=ms=>new Promise(ok=>{const t=setTimeout(ok,ms);gnOkiru=()=>{clearTimeout(t);ok();};});
+window.addEventListener('online',()=>gnOkiru&&gnOkiru());document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gnOkiru)gnOkiru();});
+async function gnOkuru(){
+  if(GN.okuri)return;GN.okuri=true;let lock=null;
+  try{if(navigator.wakeLock)lock=await navigator.wakeLock.request('screen');}catch(e){}
+  const yaru=async()=>{let x,shippai=0;
+    while((x=GN.L.filter(y=>y.no&&!y.dame).sort((a,b)=>(a.k==='v')-(b.k==='v')||a.at-b.at)[0])){
+      gnMiseru();
+      if(x.k==='v'&&!x.jun)await gnJunbi(x);
+      if(x.dame)continue;
+      try{
+        const b=await gnNaka(x);if(!b){await gnKesu(x);continue;}
+        const e=x.off+GN.step>=x.n?x.n:x.off+GN.step,t=Date.now(),r=await gnKiku(getVal('合言葉'),x.no,{id:x.id,k:x.k,t:x.t.split(';')[0],n:x.n},x.off,await gn64(b.slice(x.off,e)));
+        shippai=0;GN.kire=false;x.ng=0;
+        if(r&&r.done){GN.zumi=(GN.zumi||0)+1;x.off=x.n;GN.owari=(GN.owari||0)+gnOmosa(x);await gnKesu(x);continue;}
+        x.off=Math.min(x.n,+(r&&r.next)||0);await gnOku(x);
+        if(Date.now()-t<6000)GN.step=Math.min(4194304,GN.step*2);else if(Date.now()-t>20000)GN.step=Math.max(GN.KO,GN.step/2);
+      }catch(err){
+        const denpa=!err||err.name==='TypeError'||err.name==='SyntaxError'||err.name==='AbortError'||!navigator.onLine;
+        if(!denpa&&(x.ng=(x.ng||0)+1)>=4){x.dame=err.message||'送れませんでした';continue;}
+        shippai++;GN.kire=true;GN.step=Math.max(GN.KO,GN.step/2);gnMiseru();await gnMatsu(Math.min(30000,2000*Math.pow(2,shippai-1)));
+      }
+    }};
+  try{if(navigator.locks)await navigator.locks.request('genba',yaru);else await yaru();}
+  finally{GN.okuri=false;gnMiseru();try{lock&&lock.release();}catch(e){}}
+}
+// ----- あと何％（送っている時だけ出す）-----
+const gnOmosa=x=>x.k==='v'&&!x.jun?Math.min(x.n,15e6)*1.4:x.k==='v'?x.n*1.4:x.n;
+function gnMiseru(){
+  const s=document.getElementById('gnS');if(!s)return;const L=GN.L.filter(x=>x.no),D=L.filter(x=>x.dame);
+  if(!L.length){if(GN.zumi){s.hidden=false;s.className='ok';s.innerHTML='<b>写真・動画も届きました</b>';}else s.hidden=true;return;}
+  s.hidden=false;
+  if(D.length===L.length){s.className='ng';s.innerHTML='<b>写真・動画が'+D.length+'件、</b><b>送れませんでした</b><p>カードは届いています</p><div><button type="button" onclick="gnMou()">もう一度送る</button><button type="button" onclick="gnYame()">やめる</button></div>';return;}
+  let z=GN.owari||0,m=GN.owari||0;L.forEach(x=>{const w=gnOmosa(x);z+=w;m+=x.k==='v'?(x.jun?w*(.3+.7*x.off/x.n):w*.3*(x.p||0)):w*x.off/x.n;});
+  GN.saki=Math.max(1,Math.min(GN.saki,100-Math.floor(m/z*100)));
+  s.className=GN.kire?'kire':'';s.innerHTML=(GN.kire?'<b>電波を待っています</b><p>つながったら続きから送ります</p>':'<b>写真・動画を送っています</b><p>この画面のまま待ってください</p>')+'<strong>あと '+GN.saki+'％</strong><i style="width:'+(100-GN.saki)+'%"></i>';
+}
+function gnMou(){GN.L.forEach(x=>{if(x.no){x.dame=0;x.ng=0;}});GN.saki=100;gnOkuru();}
+async function gnYame(){for(const x of GN.L.filter(y=>y.no&&y.dame))await gnKesu(x);gnMiseru();}
+/* カードが届いたあとに呼ぶ。ここから写真・動画が動き出す */
+async function gnKarte(no){const L=gnKaku();if(!L.length)return;L.forEach(x=>{x.no=no;});GN.saki=100;GN.zumi=0;GN.owari=0;gnMiseru();await Promise.all(L.map(x=>gnOku(x)));gnOkuru();}
+/* 開いた時：送り残しがあれば続きを送る。下書きを開いたら、選んだ写真も戻す */
+async function gnHajime(shita){
+  let L=[];try{L=await gnTx(['m'],'readonly',t=>t.objectStore('m').getAll());}catch(e){return;}
+  for(const m of L||[]){if(GN.L.some(x=>x.id===m.id))continue;const x=Object.assign(m,{nokoru:1});
+    if(!x.no&&!(shita==='hiraku'||(shita==='nanashi'&&Date.now()-x.at<72e5))){gnKesu(x);continue;}
+    GN.L.push(x);if(!x.no&&x.k==='v'&&!x.jun)gnJunbi(x);}
+  gnTile();if(GN.L.some(x=>x.no))gnOkuru();
+}
+/* 同じカードを押し直した時に、二重にならないための番号（中身が同じなら同じ番号） */
+function gnBan(d){let r='';try{r=localStorage.getItem('shinki_ban')||'';if(!r){r=Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('shinki_ban',r);}}catch(e){r=GN.ban||(GN.ban=Date.now().toString(36)+Math.random().toString(36).slice(2,7));}
+  const c=Object.assign({},d);delete c['合言葉'];let h=5381;const s=JSON.stringify(c);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return r+'-'+h.toString(36);}
+window.addEventListener('beforeunload',e=>{if(GN.L.some(x=>x.no&&!x.dame&&!x.nokoru)){e.preventDefault();e.returnValue='';}});
+</script>
 <script>
 // ===== 項目定義（申請書の表面＋裏面の特別食）。k がスプレッドシートの列名になる =====
 const WD=['月','火','水','木','金','土','日','祝'];
@@ -122,7 +249,7 @@ const SECTIONS=[
   {k:'納品先住所',type:'text',req:1},
   {k:'車両停車位置・地図メモ',type:'textarea',req:1,hint:'※必須（地図・車両停車位置）'},
   {k:'地図',type:'mapview'},
-  {k:'停車位置写真',type:'photo',hint:'現地や地図の写真を添付できます'},
+  {k:'納品場所の写真・動画',type:'photo'},
   {k:'請求先は納品先と同じ',type:'radio',opts:['同じ','別'],def:'同じ'},
   {k:'請求先郵便番号',type:'tel',zip:'請求先住所',if:['請求先は納品先と同じ','別']},
   {k:'請求先住所',type:'text',if:['請求先は納品先と同じ','別']},
@@ -247,7 +374,6 @@ const SECTIONS=[
 
 // ===== 画面を組み立てる =====
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let photoData=null;
 function fieldHTML(f){
   const id='f_'+f.k, lab=esc(f.label||f.k)+(f.req?'<b>必須</b>':'');
   let inner='';
@@ -259,7 +385,7 @@ function fieldHTML(f){
   else if(f.type==='mapview'){inner=`<div class="mapimg" id="mapView"><div class="hint">「地図で探す」で選ぶと、ここに地図が出ます</div></div><input type="hidden" name="緯度経度"><input type="hidden" name="GoogleマップURL"><input type="hidden" name="配送エリア判定"><div id="areaBox"></div>`;}
   else if(f.type==='select'){inner=`<select id="${id}" name="${esc(f.k)}"><option value="">選んでください</option>${f.opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;}
   else if(f.type==='costcalc'){inner=`<div id="costBox" class="hint">表の「セット単価」「基本個数」と、上の原価の選択から自動で計算します</div>`;}
-  else if(f.type==='photo'){inner=`<div class="photo"><input type="file" accept="image/*" capture="environment" id="${id}"><img id="${id}_img" hidden></div>`;}
+  else if(f.type==='photo'){inner='<div id="gnT"></div><div class="gnb"><button type="button" onclick="gnToru()">撮る</button><button type="button" onclick="document.getElementById(\'gnF\').click()">スマホから選ぶ</button></div><div class="gnb d" id="gnD" hidden><button type="button" onclick="document.getElementById(\'gnP\').click()">写真を撮る</button><button type="button" onclick="document.getElementById(\'gnV\').click()">動画を撮る</button></div>'+[['gnC','image/*,video/*',1],['gnP','image/*',1],['gnV','video/*',1],['gnF','image/*,video/*',0]].map(a=>`<input type="file" hidden id="${a[0]}" accept="${a[1]}" ${a[2]?'capture="environment"':'multiple'} onchange="gnIreru(this)">`).join('');}
   else{
     const ty=f.type==='number'?'number':f.type;
     const extra=(f.type==='number'?' inputmode="numeric"':'')+(f.k==='合言葉'?' autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"':'');
@@ -273,7 +399,6 @@ $('#form').innerHTML=SECTIONS.map((s,i)=>`<section data-sec="${i}"${s.if?` data-
 SECTIONS.flatMap(s=>s.f).forEach(f=>{
   if(f.today){const el=document.getElementById('f_'+f.k);el.value=new Date(Date.now()+9*36e5).toISOString().slice(0,10);}
   if(f.zip){const el=document.getElementById('f_'+f.k);el.addEventListener('change',()=>zipLookup(el.value,f.zip));}
-  if(f.type==='photo'){const el=document.getElementById('f_'+f.k);el.addEventListener('change',()=>loadPhoto(el,f.k));}
 });
 
 function costCalc(get) {
@@ -415,25 +540,16 @@ function zipLookup(z,target){
   const put=a=>{const el=document.getElementsByName(target)[0];if(a&&!el.value){el.value=a;toast('住所を入れました（番地を追加してください）');}};
   if(window.google&&google.script&&google.script.run) google.script.run.withSuccessHandler(put).zip(z);
 }
-// ===== 写真（縮小してから送る）=====
-function loadPhoto(el,k){
-  const file=el.files[0]; if(!file) return;
-  const img=new Image(); img.onload=()=>{
-    const m=1280,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');
-    c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    photoData=c.toDataURL('image/jpeg',0.8);
-    const p=document.getElementById(el.id+'_img');p.src=photoData;p.hidden=false;applyIf();
-  }; img.src=URL.createObjectURL(file);
-}
 // ===== 一時保存（この端末に）=====
 const DKEY='shinki_torihiki_draft';
 function collect(){const o={};SECTIONS.forEach(s=>s.f.forEach(f=>{if(f.type!=='photo'&&f.type!=='mapview')o[f.k]=getVal(f.k);}));o['緯度経度']=getVal('緯度経度');o['GoogleマップURL']=getVal('GoogleマップURL');o['営業先ID']=getVal('営業先ID');return o;}
 function saveDraft(show){try{localStorage.setItem(DKEY,JSON.stringify(collect()));if(show)toast('この端末に一時保存しました');}catch(e){if(show)toast('この画面では一時保存できません');}}
-function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d['得意先名']&&confirm('前回の入力途中（'+d['得意先名']+'）を開きますか？'))Object.entries(d).forEach(([k,v])=>setVal(k,v));}catch(e){}}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(!d)return '';if(!d['得意先名'])return 'nanashi';if(confirm('前回の入力途中（'+d['得意先名']+'）を開きますか？')){Object.entries(d).forEach(([k,v])=>setVal(k,v));return 'hiraku';}localStorage.removeItem('shinki_ban');}catch(e){}return '';}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200);}
 
 // ===== 送信 =====
 function submitForm(){
+  if(GN.yomi){toast('写真を読みこんでいます');setTimeout(submitForm,600);return;}
   document.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
   const miss=[];
   SECTIONS.forEach(s=>s.f.forEach(f=>{
@@ -446,13 +562,15 @@ function submitForm(){
   // 非表示の項目は空にして送る
   const data=collect();
   document.querySelectorAll('.f').forEach(b=>{if(b.closest('[hidden]'))data[b.dataset.k]='';});
+  data['送信番号']=gnBan(data);const gnN=gnKaku().length;if(gnN)data['納品場所の写真・動画']='全'+gnN+'件';
   const btn=document.querySelector('footer .main');btn.disabled=true;btn.textContent='送信中…';
-  const ok=r=>{try{localStorage.removeItem(DKEY);}catch(e){}
+  const ok=r=>{try{localStorage.removeItem(DKEY);localStorage.removeItem('shinki_ban');}catch(e){}
+    if(r&&r.no&&GRUN())gnKarte(r.no); // カードが届いてから、写真・動画を送り出す
     $('#form').style.display='none';$('#foot').style.display='none';$('#done').style.display='block';
     $('#doneMsg').textContent=(r&&r.no?'受付番号 '+r.no+'　':'')+data['得意先名']+' の申請を受け付けました。営業責任者・エリア長の承認と事務所の確認を経て登録されます。';window.scrollTo(0,0);};
   const ng=e=>{btn.disabled=false;btn.textContent='送信する';alert('送信できませんでした。電波の良い場所でもう一度押してください。\n'+(e&&e.message||e));};
   if(window.google&&google.script&&google.script.run){
-    google.script.run.withSuccessHandler(ok).withFailureHandler(ng).submit(data,photoData);
+    google.script.run.withSuccessHandler(ok).withFailureHandler(ng).submit(data);
   }else{ // お試し版：送信内容を表示するだけ
     console.log(data); setTimeout(()=>ok({no:'(お試し版のため未保存)'}),400);
   }
@@ -512,7 +630,7 @@ function sendReg(){
 try{const pc=localStorage.getItem('shinki_pass')||localStorage.getItem('shinki_code')||localStorage.getItem('adm');if(pc)setVal('合言葉',pc);}catch(e){} // 管理の画面で入れた合言葉もそのまま使う（2026-12-11）
 document.getElementsByName('合言葉')[0].addEventListener('change',e=>{try{localStorage.setItem('shinki_pass',e.target.value.trim());}catch(_){}whoAmI();});
 if(window.google&&google.script&&google.script.run) google.script.run.withSuccessHandler(a=>{$('#courses').innerHTML=(a||[]).map(c=>`<option value="${esc(c)}">`).join('');}).getCourses();
-whoAmI(); loadDraft(); if(getVal('GoogleマップURL'))showMapView({url:getVal('GoogleマップURL')}); applyIf();
+whoAmI(); gnHajime(loadDraft()); if(getVal('GoogleマップURL'))showMapView({url:getVal('GoogleマップURL')}); applyIf();
 </script>
 
 <!-- ===================== 新規営業（名刺・営業記録） ===================== -->

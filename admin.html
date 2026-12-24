@@ -76,6 +76,11 @@
   #pdfv .bar{position:sticky;top:0;background:#222;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
   #pdfv .bar button{padding:6px 14px;font-size:15px}
   #pdfv img{display:block;width:100%;max-width:1100px;margin:8px auto;background:#fff}
+  .gnV{padding:0 14px 10px}.gnV:empty{min-height:20px}.gnV .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.gnV .g button{position:relative;aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:#33403a;color:#fff;font-size:18px;font-weight:700}
+  .gnV img{width:100%;height:100%;object-fit:cover;display:block}.gnV .g b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);font-size:38px;line-height:1;text-align:center;color:#fff;text-shadow:0 0 8px #000}.gnV p{margin:6px 0 0;font-size:17px;font-weight:700;color:#b3401f;text-align:center}
+  #gnW{position:fixed;inset:0;z-index:50;background:#111;color:#fff;display:flex;flex-direction:column}#gnW[hidden]{display:none}#gnW .u,#gnW .s{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#222}#gnW .u b{flex:1;font-size:20px}
+  #gnW button{min-height:56px;padding:0 20px;border:2px solid #fff;border-radius:12px;background:#222;color:#fff;font-size:20px;font-weight:700}#gnW .s button{flex:1}#gnW .s button:disabled{opacity:.25}
+  #gnW .m{flex:1;min-height:0;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}#gnW .m>*{margin:auto}#gnW img,#gnW video{display:block;max-width:100%;max-height:100%}#gnW img.big{max-width:none;max-height:none;width:240%}#gnW .m div{text-align:center;font-size:20px;font-weight:700}#gnW strong{display:block;font-size:34px}
 </style>
 </head>
 <body>
@@ -96,6 +101,43 @@
 </div></div>
 <div class="toast" id="toast"></div>
 <div id="pdfv"><div class="bar"><span id="pdft">申請書</span><button onclick="closePdf()">閉じる</button></div><div id="pdfp"></div></div>
+<script>
+/* 納品場所の写真・動画を見る（2026-12-24）。小さい絵は見える所まで来てから、大きい写真と動画は押してから読む */
+var gnMem={},gnIma=null;
+function gnNarabe(els,api){
+  var io=window.IntersectionObserver?new IntersectionObserver(function(L){L.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);yomu(e.target)}})},{rootMargin:'200px'}):null;
+  function yomu(el){var no=el.getAttribute('data-no');api('genbaMiru',[no],function(r){
+      el.innerHTML='<div class="g">'+r.L.map(function(x,i){return '<button type="button" aria-label="'+(x.k==='v'?'動画':'写真')+(i+1)+'">'+(x.e?'<img alt="" src="'+x.e+'">':x.k==='v'?'':'写真')+(x.k==='v'?'<b>&#9654;</b>':'')+'</button>'}).join('')+'</div>'+(r.all>r.L.length?'<p>あと'+(r.all-r.L.length)+'件 まだ届いていません</p>':'');
+      [].forEach.call(el.querySelectorAll('button'),function(b,i){b.onclick=function(e){e.stopPropagation();gnHiraku(api,no,r.L,i)}});
+    },function(){el.innerHTML='<div class="g"><button type="button" style="grid-column:1/-1;aspect-ratio:auto;min-height:56px">写真・動画を出す</button></div>';el.querySelector('button').onclick=function(e){e.stopPropagation();yomu(el)}})}
+  [].forEach.call(els,function(e){io?io.observe(e):yomu(e)});
+}
+function gnTojiru(){var w=document.getElementById('gnW');if(!w||w.hidden)return false;gnIma=null;w.querySelector('.m').innerHTML='';w.hidden=true;return true}
+function gnHiraku(api,no,L,i){
+  var w=document.getElementById('gnW');
+  if(!w){w=document.createElement('div');w.id='gnW';w.setAttribute('role','dialog');w.innerHTML='<div class="u"><b></b><button type="button">とじる</button></div><div class="m"></div><div class="s"><button type="button">‹ まえ</button><button type="button">つぎ ›</button></div>';document.body.appendChild(w);
+    w.addEventListener('click',function(e){e.stopPropagation()});}
+  var hajime=w.hidden||!gnIma;w.hidden=false;if(hajime&&window.gnHirakuTa)gnHirakuTa();
+  var B=w.querySelectorAll('button'),m=w.querySelector('.m'),x=L[i],me=gnIma={},key=no+'/'+i;
+  w.querySelector('.u b').textContent=(x.k==='v'?'動画':'写真')+'　'+(i+1)+'／'+L.length;
+  B[0].onclick=function(){gnTojiru();if(window.gnTojita)gnTojita()};B[1].disabled=i<1;B[2].disabled=i>L.length-2;w.querySelector('.s').style.display=L.length>1?'':'none';
+  B[1].onclick=function(){gnHiraku(api,no,L,i-1)};B[2].onclick=function(){gnHiraku(api,no,L,i+1)};
+  function dame(){if(gnIma!==me)return;m.innerHTML='<div>出せませんでした<br><br><button type="button">もう一度</button></div>';m.querySelector('button').onclick=function(){gnHiraku(api,no,L,i)}}
+  function dasu(u){if(gnIma!==me)return;m.innerHTML='';var e=document.createElement(x.k==='v'?'video':'img');
+    if(x.k==='v'){e.controls=true;e.playsInline=true;e.setAttribute('playsinline','');e.onerror=function(){if(gnIma===me)m.innerHTML='<div>このスマホでは<br>再生できない動画です</div>'}}else{e.alt='納品場所の写真';e.onclick=function(){e.className=e.className?'':'big'}}
+    e.src=u;m.appendChild(e);if(x.k==='v'){var p=e.play();if(p&&p.catch)p.catch(function(){})}}
+  if(gnMem[key])return dasu(gnMem[key]);
+  if(!x.n)return dame();
+  var KIRI=1572864,n=Math.ceil(x.n/KIRI),P=[],z=0,tsugi=0,ng=0;m.innerHTML='<div>読みこんでいます<strong>あと 100％</strong></div>';
+  function go(){if(gnIma!==me||tsugi>=n||ng>3)return;var j=tsugi++;hitotsu(j)}
+  function hitotsu(j){api('genbaFile',[no,i,j*KIRI,KIRI],function(b){
+      if(gnIma!==me)return;var s=atob(b),a=new Uint8Array(s.length);for(var q=0;q<s.length;q++)a[q]=s.charCodeAt(q);P[j]=a;z++;
+      var st=m.querySelector('strong');if(st)st.textContent='あと '+(100-Math.floor(z/n*100))+'％';
+      if(z===n){var u=gnMem[key]=URL.createObjectURL(new Blob(P,{type:x.k==='v'?(/webm/.test(x.t)?'video/webm':'video/mp4'):(x.t||'image/jpeg')}));dasu(u)}else go();
+    },function(){if(gnIma!==me)return;if(++ng>3)dame();else setTimeout(function(){if(gnIma===me)hitotsu(j)},1500)})}
+  go();go();go();
+}
+</script>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const GAS=window.google&&google.script&&google.script.run;
@@ -137,6 +179,7 @@ function card(r){
   return `<div class="card"><div class="hd"><div><b>${esc(r['得意先名'])}</b><small>${no}・${esc(r['エリア']||'エリア未定')}・${esc(r['申請者'])}・開始 ${esc(r['取引開始日']||'-')}</small></div>${tag(r)}</div>
   ${stepsHTML(st)}
   ${addrHTML(r)}
+  ${r['納品場所の写真・動画']||r['停車位置写真URL']?`<div class="gnV" data-no="${no}"></div>`:''}
   ${alerts.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}
   <details><summary>入力内容を見る</summary><table>${SHOW.filter(k=>r[k]).map(k=>`<tr><td>${esc(k)}</td><td>${esc(r[k])}${k==='納品先住所'?` <a class="mapbtn" href="${mapUrl(r[k])}" target="_blank" rel="noopener">🗺 地図</a>`:''}</td></tr>`).join('')}${hist?`<tr><td>経過</td><td>${esc(hist)}</td></tr>`:''}</table></details>
   ${office}
@@ -147,6 +190,7 @@ function render(){
   const w=ROWS.filter(r=>r._mine), d=ROWS.filter(r=>!r._mine);
   $('#app').innerHTML=(STAFFREQ.length?`<h3>合言葉の申し込み ${STAFFREQ.length}件</h3>`+STAFFREQ.map(s=>`<div class="card" style="padding:12px 14px"><b>${esc(s.name)}</b>（${esc(s.role)}）<div class="act"><span class="grow"></span><button class="ng" onclick="staffDecide(${s.row},false)">見送る</button><button class="main" onclick="staffDecide(${s.row},true)">承認する</button></div></div>`).join(''):'')+`<h3>あなたの番 ${w.length}件</h3>`+(w.length?w.map(card).join(''):'<div class="empty">いま対応する申請はありません</div>')+
     (d.length?`<h3>その他・最近の申請</h3>`+d.map(card).join(''):'')+`<p style="text-align:center"><button onclick="load()">更新</button></p>`;
+  gnNarabe(document.querySelectorAll('.gnV'),(fn,a,ok,ng)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](CODE,...a));
 }
 function load(){
   call('adminList',[CODE],r=>{try{localStorage.setItem('adm',CODE);sessionStorage.setItem('adm',CODE);}catch(e){}try{if(/営業責任者/.test(String(r.roles||''))&&localStorage.getItem('moji')!=='big'){localStorage.setItem('moji','big');document.documentElement.style.zoom='1.2';}}catch(e){} /* ラインのリンクから開いても福田部長は字を大きく（2026-12-17） */$('#me').textContent=r.me+' さん';FLOW=r.flow||{};ROWS=r.rows;render();
