@@ -1881,7 +1881,7 @@ function eFillShinsei(c){
   function miru(){var c=code();if(!c||c===mae||!window.google||!google.script)return;
     google.script.run.withSuccessHandler(function(u){mae=c;if(!/^https:\/\/katsue-king\.github\.io\/haiso-chumon\/shirase\//.test(u||''))return;var a=document.getElementById('karinBar');
       if(!a){a=document.createElement('a');a.id='karinBar';a.style.cssText='display:flex;align-items:center;gap:12px;margin:10px 12px 0;padding:12px 14px;border-radius:12px;background:linear-gradient(120deg,#0b3f73,#1677c9);color:#fff;text-decoration:none;font-weight:700;font-size:18px';
-        a.innerHTML='<span style="font-size:26px;line-height:1">&#x1F4AC;</span><span style="flex:1">かりん（トーク）<br><small style="font-weight:400;font-size:14px">勝江さんやエリア長と話せます</small></span><span style="font-size:22px">&#x203A;</span>';document.getElementById('clmBar').after(a);}
+        a.innerHTML='<span style="font-size:26px;line-height:1">&#x1F4AC;</span><span style="flex:1">kaline（トーク）<br><small style="font-weight:400;font-size:14px">勝江さんやエリア長と話せます</small></span><span style="font-size:22px">&#x203A;</span>';document.getElementById('clmBar').after(a);}
       a.href=u+'&m=eigyo';}).withFailureHandler(function(){}).talkEigyoLink(c);}
   setTimeout(miru,1200);setInterval(miru,20000);
 })();
