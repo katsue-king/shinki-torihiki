@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>社長手帳</title>
+<!-- わざと manifest を置かない。置くと、アイコンから開いた時に印がアドレスから落ちるおそれがある -->
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-48.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="社長手帳">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1b2026">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#16191d;--sub:#525a63;--line:#d5dade;--soft:#f3f5f6;--ac:#8c1520;--head:#1b2026;--ao:#0a66d8}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--ink:#eef0f2;--sub:#a9b1b9;--line:#343a41;--soft:#1e2327;--ac:#ff9a97;--ao:#7db4ff}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--head);color:var(--ink);font:18px/1.55 -apple-system,"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+#naka,#mado{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0}
+#naka{display:flex;flex-direction:column;background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+#waku{flex:1;position:relative;min-height:0}#utsu{position:absolute;inset:0;z-index:1;overflow:hidden;contain:strict;background:var(--bg)}
+#waku iframe{position:absolute;inset:0;height:100%;width:100%;border:0;display:block;min-height:0}
+#oku{flex:none;border:0;border-bottom:1px solid var(--line);background:var(--soft);min-height:50px;font-size:17px;font-weight:700}
+#mado{background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;z-index:2}
+#mado p{margin:0 0 18px;font-size:21px;line-height:1.7}#mado img{width:88px;height:88px;border-radius:20px;margin-bottom:20px}
+#mado button,#mado a{display:inline-block;min-height:56px;padding:13px 30px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;text-decoration:none}
+/* 置き方の案内 */
+#an{position:fixed;inset:0;z-index:3;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 0;display:flex;flex-direction:column;overflow:auto}
+#an header{display:grid;grid-template-columns:60px 1fr;gap:13px;align-items:center;margin-bottom:10px}
+#an header img{width:60px;height:60px;border-radius:14px}
+#an h1{margin:0;font-size:21px;line-height:1.35}
+#an ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#an li{display:grid;grid-template-columns:32px 1fr auto;gap:11px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);min-height:68px}
+#an li>i{font-style:normal;width:32px;height:32px;border-radius:50%;background:var(--ac);color:var(--bg);font-weight:700;display:grid;place-items:center;font-size:18px}
+#an li b{font-size:20px;line-height:1.35;display:block}#an li small{display:block;font-size:15px;line-height:1.45;color:var(--sub)}
+.e{height:48px;min-width:52px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;color:var(--ao);font-weight:700;font-size:18px;padding:0 9px}
+.e svg{width:30px;height:30px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ato{align-self:center;margin:10px 0 0;border:0;background:none;color:var(--sub);text-decoration:underline;font-size:16px;min-height:44px;padding:0 12px}
+#ya{position:fixed;z-index:4;color:var(--ac);display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:18px;pointer-events:none;line-height:1.3;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);animation:u 1.1s ease-in-out infinite}
+#ya svg{width:46px;height:52px;stroke-width:3.4}
+#ya.migi{right:12px}#ya.naka{left:0;right:0}
+#ya.ue{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 4px);right:12px;flex-direction:column-reverse;animation-name:v}#ya.ue svg{transform:rotate(180deg)}
+#an.ue{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
+@keyframes u{50%{transform:translateY(-9px)}}@keyframes v{50%{transform:translateY(9px)}}
+@media (prefers-reduced-motion:reduce){#ya{animation:none}}
+@media (max-height:600px){#an li{min-height:56px;padding:5px 0}#an header{grid-template-columns:44px 1fr;margin-bottom:6px}#an header img{width:44px;height:44px;border-radius:10px}#an{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}#an h1{font-size:19px}#an li b{font-size:18px}.e{height:42px}#ato{margin-top:2px}}
+.n{display:inline-block}
+/* いつ時点の数か */
+#obi{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding:9px 18px;background:var(--soft);border-bottom:1px solid var(--line)}
+#obi b{font-size:21px;line-height:1.4;white-space:nowrap}#obi span{font-size:15px;color:var(--sub)}#obi.f span{color:var(--ac);font-weight:700}
+/* 骨組み：数も名前も入れない */
+#hone{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;background:var(--bg);z-index:1}
+#hone h1{margin:0;padding:17px 18px;background:var(--head);color:#fff;font-size:21px;line-height:1.4}#hone p{margin:0;padding:9px 18px;background:var(--soft);font-size:18px}
+#hone div{padding:22px 18px;display:grid;gap:15px;animation:h 1.2s ease-in-out infinite}#hone i{display:block;height:20px;border-radius:5px;background:var(--line)}
+@keyframes h{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){#hone div{animation:none}}
+</style>
+</head>
+<body>
+<main id="naka" hidden><button type="button" id="oku" hidden>ホーム画面にアイコンを置く</button><div id="obi" role="status"><b id="itsu"></b><span id="jotai"></span></div><div id="waku"></div></main>
+<div id="hone"><h1>社長手帳</h1><p>開いています</p><div><i style="width:45%"></i><i style="width:62%;height:56px"></i><i style="width:75%"></i><i></i><i style="width:92%"></i><i style="width:96%"></i><i style="width:88%"></i><i style="height:64px"></i><i style="height:64px"></i></div></div>
+<div id="mado" role="status" hidden><div><img src="icon-180.png" alt=""><p id="bun">開いています</p><button type="button" id="mou" hidden>もう一度開く</button><a id="saf" hidden>サファリで開く</a></div></div>
+<section id="an" aria-label="ホーム画面への置き方" hidden></section>
+<div id="ya" aria-hidden="true" hidden></div>
+<script>
+(function(){
+var IRI='https://script.google.com/macros/s/AKfycbxhmF1yyM1WHMoPxTpy0WwhAjRyihEg6ayEUox88uUahafqHRHBz99_Q8pPKOdjYmiD/exec';
+var $=function(i){return document.getElementById(i)},ua=navigator.userAgent||'';
+/* 印は # の後ろにある。ここは、ページを配る所へ送られない。画面・記録・スマホの中のどこにも書かない */
+function shirushi(){var m=(location.hash||'').match(/^#(?:k=)?([A-Za-z0-9_-]{24,200})$/);return m?m[1]:'';}
+var K=shirushi();
+var hako=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+var ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),ai=/iPhone|iPod/.test(ua)||ipad;
+var line=/\bLine\//i.test(ua);
+var saf=ai&&/Version\/\d+/.test(ua)&&!/CriOS|FxiOS|EdgiOS|GSA|OPT\/|YaBrowser|DuckDuckGo/.test(ua);
+var ban=Number((ua.match(/Version\/(\d+)/)||ua.match(/ OS (\d+)_/)||[])[1]||0);
+var KO='shacho_oki',DO='日月火水木金土',waku=null,ban2=0,now=null,saigo=0,mati=null;
+
+/* 出す・消す */
+var W=function(){return [].map.call(arguments,function(s){return '<span class="n">'+s+'</span>';}).join('');};
+function mado(t,mou){$('bun').innerHTML=t;$('mou').hidden=!mou;$('saf').hidden=true;$('mado').hidden=false;$('hone').hidden=true;}
+function kesu(){hazusu();if(waku){waku.remove();waku=null;}now=null;$('naka').hidden=$('an').hidden=$('ya').hidden=true;}
+function dame(){kesu();mado(W('このリンクでは','開けません。','LINEに届いた','「社長手帳」のリンクを','押してください。'));}
+function suteru(){try{localStorage.removeItem(KO);}catch(e){}}
+
+/* 前の中身は、印を鍵にして読めない形でスマホの中に置く。印が無い・ちがうと、開けない */
+function kagi(){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('shacho-oki:'+K)).then(function(h){return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt']);});}
+function b64(u){var o='';for(var i=0;i<u.length;i+=32768)o+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(o);}
+function un64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function oku(o,g){return kagi().then(function(k){var iv=crypto.getRandomValues(new Uint8Array(12));return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(o))).then(function(c){if(g===ban2)localStorage.setItem(KO,b64(iv)+'.'+b64(new Uint8Array(c)));});}).catch(function(){});}
+function dasu(){
+  var s=null;try{s=localStorage.getItem(KO);}catch(e){}
+  if(!s)return Promise.resolve(null);
+  return kagi().then(function(k){var p=s.split('.');return crypto.subtle.decrypt({name:'AES-GCM',iv:un64(p[0])},k,un64(p[1]));}).then(function(b){return JSON.parse(new TextDecoder().decode(b));}).catch(function(){suteru();return null;}); // 印が変わった・こわれた時は消す
+}
+
+/* グーグルに聞く。印は本文に入れ、アドレスには付けない */
+function kiku(fn,args){
+  var c=new AbortController(),t=setTimeout(function(){c.abort();},30000);
+  return fetch(IRI,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:[K].concat(args)}),signal:c.signal,referrerPolicy:'no-referrer'})
+    .then(function(r){return r.json();}).then(function(j){if(!j||!j.ok)throw new Error('ng');return j.result;}).finally(function(){clearTimeout(t);});
+}
+
+/* 画面を組んで、この中だけで動く枠に出す。枠には印を渡さない */
+var NAKA='<style>.toki:not(.f){display:none}</style><script>(function(){var n=0,m={};addEventListener("message",function(e){if(e.source!==parent||!e.data)return;var d=e.data;if(d.shin){if(window.SHA_KOSHIN)SHA_KOSHIN(d.shin);U();return}var f=m[d.id];if(!f)return;delete m[d.id];d.ok?f[0]&&f[0](d.r):f[1]&&f[1](new Error("ng"))});function R(a,b){return new Proxy({},{get:function(t,p){if(p==="withSuccessHandler")return function(f){return R(f,b)};if(p==="withFailureHandler")return function(f){return R(a,f)};return function(){m[++n]=[a,b];parent.postMessage({id:n,fn:p,a:[].slice.call(arguments,1)},"*")}}})}window.google={script:{run:R()}};function U(){requestAnimationFrame(function(){setTimeout(function(){var q=function(i){var e=document.getElementById(i);return e?e.cloneNode(true):null},h=document.querySelector("header.top"),g=q("p-gai"),v=document.querySelector("nav.tab"),t=q("toki");if(!h||!g||!v)return;h=h.cloneNode(true);v=v.cloneNode(true);h.querySelector("#dai").textContent="経営日報";g.hidden=false;[].forEach.call(v.querySelectorAll("button"),function(b,i){i?b.removeAttribute("aria-current"):b.setAttribute("aria-current","page")});parent.postMessage({utsu:"<div id=app>"+h.outerHTML+(t?t.outerHTML:"")+g.outerHTML+"</div>"+v.outerHTML},"*")},0)})}addEventListener("DOMContentLoaded",U)})()<\/script>';
+function j(o){return JSON.stringify(o).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
+/* 前に見た最初の画面の写しを、枠より先に出す（枠の中の計算を待たない）。押せるのは枠が出てから */
+var utsu=null;
+function utsusu(o){
+  var c=(o.h.match(/<style>([\s\S]*?)<\/style>/)||[])[1];if(!o.s||!c)return false;
+  utsu=document.createElement('div');utsu.id='utsu';utsu.setAttribute('aria-hidden','true');
+  var r=utsu.attachShadow({mode:'open'}),t=new Date(Date.now()+324e5);
+  r.innerHTML='<style>'+c.replace(/:root\{/g,':host{').replace(/(^|[}\n])body\{/g,'$1.karada{')+'.toki:not(.f){display:none}</style><div class="karada" style="height:100%;overflow:hidden">'+o.s+'</div>';
+  var z=r.getElementById('hizu');if(z&&z.firstChild&&z.firstChild.nodeType===3)z.firstChild.data=(t.getUTCMonth()+1)+'月'+t.getUTCDate()+'日（'+DO[t.getUTCDay()]+'）'; // 上の日付は、いつも今日
+  $('waku').appendChild(utsu);$('naka').hidden=false;$('hone').hidden=true;now=o;itsu();jotai('前に見た数です。確認中');return true;
+}
+function hazusu(){if(utsu){utsu.remove();utsu=null;}}
+function egaku(o){
+  if(waku)waku.remove();
+  waku=document.createElement('iframe');waku.title='社長手帳';waku.setAttribute('sandbox','allow-scripts');waku.referrerPolicy='no-referrer';
+  waku.srcdoc=o.h.replace('</head>',function(){return NAKA+'</head>';}).replace('<?!= D ?>',function(){return j(o.d);}).replace('<?!= K ?>','""');
+  waku.onload=function(){$('hone').hidden=true;};
+  now=o;$('mado').hidden=true;$('naka').hidden=false;$('waku').appendChild(waku);itsu();annai();
+}
+function itsu(){var a=now.d.at,t=new Date(a+324e5),z=function(n){return(n<10?'0':'')+n;};$('itsu').textContent=a?(t.getUTCMonth()+1)+'月'+t.getUTCDate()+'日（'+DO[t.getUTCDay()]+'）'+t.getUTCHours()+':'+z(t.getUTCMinutes())+'の数':'数は、まだありません';}
+function jotai(t,f){$('jotai').textContent=t;$('obi').className=f?'f':'';}
+
+function hiraku(){
+  var g=++ban2;K=shirushi();mati=null;kesu();
+  if(!K)return dame();
+  $('mado').hidden=true;$('hone').hidden=false;
+  dasu().then(function(o){if(g!==ban2)return;
+    if(!o||!o.h||!o.d)return kakunin().catch(function(){});
+    // まず写しを画面に出しきり、そのあとで枠を組み、新しい数を聞く
+    if(!utsusu(o)){egaku(o);kakunin().catch(function(){});return;}
+    requestAnimationFrame(function(){setTimeout(function(){if(g!==ban2)return;kakunin().catch(function(){});if(!waku)egaku(now||o);},0);});
+  });
+}
+/* 新しい数を聞き、来たら入れ替える */
+function kakunin(){
+  if(mati)return mati;
+  var g=ban2;
+  if(navigator.onLine===false){todokanai();return Promise.reject(new Error('ng'));}
+  if(now)jotai('前に見た数です。確認中');
+  mati=kiku('shachoMado',[now?now.v:'']).then(function(r){
+    if(g!==ban2)throw new Error('ng');
+    mati=null;
+    if(r&&r.ng){suteru();dame();throw new Error('ng');} // 印が止められた・変わった時は、置いてあった中身も消す
+    if(!r||!r.d||(!r.h&&!now))throw new Error('ng');
+    var o={v:r.v,h:r.h||now.h,d:r.d,s:r.h?'':now.s};
+    if(!now||r.h||!waku)egaku(o);else{now=o;itsu();waku.contentWindow.postMessage({shin:JSON.stringify(r.d)},'*');}
+    saigo=Date.now();jotai('最新です');oku(o,g);return r.d;
+  });
+  mati.catch(function(){if(g!==ban2)return;mati=null;if($('mado').hidden)todokanai();});
+  return mati;
+}
+function todokanai(){
+  var d=navigator.onLine===false;
+  if(now)return jotai(d?'電波なし。前に見た数です':'つながりません。前に見た数です',true);
+  mado(d?W('電波が','つながっていません。')+'<br>'+W('つながると、','自動で開きます。'):W('つながりませんでした。'),true);
+}
+addEventListener('message',function(e){
+  if(!waku||e.source!==waku.contentWindow||!e.data)return;
+  if(typeof e.data.utsu==='string'){hazusu();if(now){now.s=e.data.utsu;oku(now,ban2);}return;}
+  if(!e.data.id)return;
+  var w=waku.contentWindow,id=e.data.id,h=function(ok,r){w.postMessage({id:id,ok:ok,r:r},'*');};
+  (e.data.fn==='shachoYomu'?kakunin().then(function(d){return JSON.stringify(d);}):e.data.fn==='shachoChizu'?kiku('shachoChizu',e.data.a):Promise.reject()).then(function(r){h(true,r);},function(){h(false);});
+});
+addEventListener('online',function(){if(K&&$('saf').hidden)now?kakunin().catch(function(){}):hiraku();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&now&&Date.now()-saigo>6e4)kakunin().catch(function(){});});
+addEventListener('hashchange',hiraku);
+$('mou').onclick=hiraku;
+
+/* ホーム画面への置き方。アイフォンで、まだアイコンから開いていない時だけ */
+var KY='<svg viewBox="0 0 24 24"><path d="M8 9H6v12h12V9h-2M12 15V2.5M8.2 6.2 12 2.5l3.8 3.7"/></svg>',
+ TN='<svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></g></svg>',
+ TS='<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+ YA='<svg viewBox="0 0 24 27"><path d="M12 2v22M3.5 15.5 12 24l8.5-8.5"/></svg>';
+function dan(n,b,s,e){return '<li><i>'+n+'</i><div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div><span class="e">'+e+'</span></li>';}
+function annai(){
+  if(!ai||hako||!K||!$('an').hidden)return;
+  var toji='';try{toji=sessionStorage.getItem('shacho_an');}catch(e){}
+  if(toji){$('oku').hidden=false;return;}
+  var ue=ipad||!saf,atarashii=saf&&!ipad&&ban>=26,L=[],n=1;
+  if(atarashii){
+    L.push(dan(n++,W('右下の','「…」を押す'),W('「…」が無い時は、','2を押す','（下のまん中）'),TN));
+    L.push(dan(n++,W('「共有」を','押す'),'',KY));
+  }else L.push(dan(n++,ue?W('右上の','ボタンを押す'):W('下のまん中の','ボタンを押す'),'',KY));
+  L.push(dan(n++,W('「ホーム画面に追加」'),atarashii||ue?W('見えない時は、','「表示を増やす」を押し、','下へ動かす'):W('見えない時は、','下へ動かす'),TS));
+  L.push(dan(n++,W('右上の','「追加」を押す'),'','追加'));
+  $('an').className=ue?'ue':'';
+  $('an').innerHTML='<header><img src="icon-180.png" alt=""><h1>'+W('このアイコンを','ホーム画面に置く')+'</h1></header><ol>'+L.join('')+'</ol><button type="button" id="ato">置かずに中身を見る</button>';
+  $('ya').className=ue?'ue':atarashii?'migi':'naka';
+  $('ya').innerHTML='<span>ここを押す</span>'+YA;
+  $('an').hidden=$('ya').hidden=false;$('oku').hidden=true;
+  $('ato').onclick=function(){$('an').hidden=$('ya').hidden=true;$('oku').hidden=false;try{sessionStorage.setItem('shacho_an','1');}catch(e){}};
+}
+$('oku').onclick=function(){try{sessionStorage.removeItem('shacho_an');}catch(e){}annai();};
+
+/* ラインの中の画面で開いた時：いつものブラウザで開き直す */
+if(!K)dame();
+else if(ai&&line){
+  var u=location.origin+location.pathname+'?openExternalBrowser=1'+location.hash;
+  mado(W('サファリで','開きます。'));$('saf').href=u;$('saf').hidden=false;
+  if(!/openExternalBrowser=1/.test(location.search))location.replace(u);
+}else hiraku();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
+</body>
+</html>
