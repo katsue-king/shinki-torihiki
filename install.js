@@ -26,7 +26,8 @@
       bar.style.cssText='margin:10px 12px 0;padding:16px 14px;border-radius:14px;background:#1f6b4f;color:#fff;font-size:19px;line-height:1.6;box-shadow:0 2px 6px rgba(0,0,0,.2)';
       bar.innerHTML='<b style="font-size:21px">&#x1F4F2; このアイフォンにアプリを入れる</b>'
         +'<ol style="margin:8px 0 0;padding-left:1.4em">'
-        +'<li>画面の<b>共有ボタン</b>（四角に上向きの矢印 &#x2B06;&#xFE0E;）を押す</li>'
+        /* アイオーエス27からは、共有はアドレスのすぐ左の「≡」の中（2026-12-25） */
+        +(Number((ua.match(/Version\/(\d+)/)||[])[1]||0)>=27&&/iPhone/.test(ua)?'<li>下の<b>アドレスのすぐ左の「≡」</b>を押し、<b>「共有」</b>を押す</li>':'<li>画面の<b>共有ボタン</b>（四角に上向きの矢印 &#x2B06;&#xFE0E;）を押す。無い時は<b>「…」</b>の中の<b>「共有」</b></li>')
         +'<li>下へすべらせて<b>「ホーム画面に追加」</b>を押す</li>'
         +'<li>右上の<b>「追加」</b>を押す</li>'
         +'<li>ホーム画面にできた<b>「'+name()+'」のアイコン</b>から開き、<b>合言葉をもう一度入れる</b></li>'
