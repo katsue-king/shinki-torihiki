@@ -718,6 +718,26 @@ whoAmI(); gnHajime(loadDraft()); if(getVal('GoogleマップURL'))showMapView({ur
   #eigyo .ntab tbody tr{cursor:pointer}
   #eigyo .ntab .ex{display:block;font-size:12px;color:var(--sub)}
   #eigyo .nsum td.warn{color:#c92a2a;font-weight:700}
+  /* 日報に3つ足した形（2026-12-25 勝江さん「3つとも足す」）：見込みの動き・次に行く日・間が空いた「A」 */
+  #nRes{word-break:auto-phrase;line-break:strict;overflow-wrap:anywhere}
+  body:not(.ugoki) #eigyo .nday{flex-wrap:wrap} body:not(.ugoki) #eigyo .nday input{flex:1 0 100%;order:-1;font-size:20px;min-height:52px} body:not(.ugoki) #eigyo .nday button{flex:1;font-size:18px;min-height:52px;white-space:nowrap}
+  #nRes .n3h{font-size:22px;font-weight:700;margin:14px 2px 8px}
+  #nRes .n3k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:3px solid var(--ink);margin:0 0 12px;background:#fff}
+  #nRes .n3k div{padding:12px 10px;font-size:17px}#nRes .n3k div+div{border-left:1px solid var(--line)}
+  #nRes .n3k b{display:block;font-size:40px;line-height:1.15;white-space:nowrap}#nRes .n3k .r b{color:#c9340c}
+  #nRes section h2{font-size:20px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}#nRes section h2 small{font-size:16px}
+  #nRes .n3v{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 10px;padding:14px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.55;cursor:pointer}
+  #nRes .n3v:first-child{border-top:0}#nRes .n3v time{font-size:19px;font-weight:700}#nRes .n3v .na{font-size:20px;font-weight:700}#nRes .n3v .tag{font-size:16px}
+  #nRes .n3v a{font-size:16px;white-space:nowrap;margin-left:8px}
+  #nRes .n3v i,#nRes .n3s i{font-style:normal;display:inline-block;margin-right:14px}
+  #nRes .n3m{display:inline-block;border:2px solid var(--ink);padding:0 10px;font-weight:700;margin:4px 8px 4px 0;white-space:nowrap}
+  #nRes .n3m.u{color:#c9340c;border-color:#c9340c}#nRes .n3w{color:#c9340c;font-weight:700}
+  #nRes .n3s{padding:10px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.6}#nRes .n3s:first-child{border-top:0}#nRes .n3s b.nm0{display:block;font-size:19px}
+  #nRes details.n3d{border-top:1px solid var(--line)}#nRes details.n3d summary{font-size:18px;font-weight:700;color:var(--acc);padding:14px 0;cursor:pointer}
+  #nRes i.nm:empty{display:none}
+  #nRes div.nnone,#nRes .n3p{font-size:17px;line-height:1.6;margin:4px 0 8px}
+  @media(max-width:520px){ #nRes .n3k{grid-template-columns:1fr} #nRes .n3k div{display:flex;align-items:center;gap:12px;padding:6px 8px;font-size:19px} #nRes .n3k div+div{border-left:0;border-top:1px solid var(--line)} #nRes .n3k b{font-size:36px;min-width:92px} #nRes .n3v{grid-template-columns:1fr} }
+  @media print{ #nRes .n3k b{font-size:22px} #nRes .n3k div,#nRes .n3v,#nRes .n3s,#nRes .n3p,#nRes div.nnone{font-size:11px;padding:3px 4px} #nRes .n3v .na,#nRes .n3v time,#nRes .n3s b.nm0{font-size:12px} #nRes section h2{font-size:13px} #nRes section h2 small{font-size:11px} #nRes .n3v a{display:none} #nRes details.n3d{display:none} }
   #eigyo .nnone{font-size:13px;color:var(--sub);margin:4px 2px 10px}
   @media(max-width:600px){ #eigyo .nrows thead{display:none} #eigyo .nrows tr{display:grid;grid-template-columns:auto 1fr;gap:0 8px;padding:6px 0;border-bottom:1px solid var(--line)} #eigyo .nrows td{border:0;padding:1px 0} #eigyo .nrows td:nth-child(n+3){grid-column:1/-1} #eigyo .nrows td:empty{display:none} #eigyo .nrows td[data-l]:not(:empty)::before{content:attr(data-l)'　';color:var(--sub);font-size:12px} }
   @media print{ header,#tabs,#eFoot,#eigyo .big,#eigyo .nday,.noprint{display:none!important} #eigyo{padding:0} #eigyo section{break-inside:avoid;border:1px solid #999} body{background:#fff} #eigyo .ntab{font-size:11px} #eigyo .ntab th,#eigyo .ntab td{padding:2px 3px} }
@@ -1577,6 +1597,38 @@ async function eRepSheet(btn){
   try{const r=await eRun('eigyoReportSheet',eCode());const a=document.createElement('a');a.href=r.url;a.target='_blank';a.className='big';a.style.textAlign='center';a.style.textDecoration='none';a.textContent='できました。ここを押して開く';btn.replaceWith(a);}
   catch(e){toast(e.message||e);btn.disabled=false;btn.textContent='スプレッドシートに出して開く（並べ替え・絞り込み用）';}
 }
+/* 日報の3つ（2026-12-25）。字はサーバーが決めた「向き」をそのまま出す */
+const N3J={up:'u',down:'',same:'','new':''};
+function n3Hi(d){const p=String(d||'').split('/');return p.length===3?(p[0]===nDay.slice(0,4)?'':p[0]+'年')+Number(p[1])+'月'+Number(p[2])+'日':'';}
+function n3Go(b){return b==='契約済み'?'取れた':b;}
+function n3Mark(u,ima){
+  if(!u)return ima?`<span class="n3m">${eEsc(ima)}</span>`:'';
+  if(!u.後)return u.今?`<span class="n3m">今は ${eEsc(u.今)}</span>`:'';
+  const t=u.向き==='same'?u.後+' のまま':u.向き==='new'?'はじめて '+n3Go(u.後):u.向き?u.前+' → '+n3Go(u.後):u.後;
+  return `<span class="n3m ${N3J[u.向き]||''}">${eEsc(t)}</span>`;
+}
+function n3Next(x){
+  if(!x)return '';
+  if(x.k==='nai')return '<div class="n3w">次に行く日が無い</div>';
+  return x.d?`<div>${x.k==='itta'?'次に行った日':'次に行く日'}　<b style="white-space:nowrap">${n3Hi(x.d)}</b></div>`:'';
+}
+/* 見込みが上がった客先の数：同じ客先は1つに数え、上がって戻った所は数えない */
+function n3Up(gs,L){
+  const J={'契約済み':5,A:4,B:3,C:2,D:1},m={};
+  gs.forEach(g=>g.recs.forEach(x=>{const u=x.動き;if(!u||!J[u.前]||!J[u.後])return;const k=x.id;if(m[k])m[k][1]=u.後;else m[k]=[u.前,u.後];}));
+  L.forEach(x=>{if(!J[x.前]||!J[x.後])return;const e=m[x.id];if(!e)m[x.id]=[x.前,x.後];else if(x.前===e[1])e[1]=x.後;else if(x.後===e[0])e[0]=x.前;});
+  return Object.values(m).filter(e=>J[e[1]]>J[e[0]]).length;
+}
+function n3Aida(T,all){
+  if(!T)return '';
+  const L=T.空き.filter(x=>!all||!/テスト/.test(x.営業担当));
+  const row=x=>`<div class="n3s" data-id="${eEsc(x.id)}" onclick="eOpen(this.dataset.id)" style="cursor:pointer"><b class="nm0">${eEsc(x.会社名)}</b>${x.日数===null?'<i class="n3w">行った日の記録が無い</i>':`<i>最後に行ったのは <span class="n3w" style="white-space:nowrap">${x.日数}日前</span></i>`}${x.食数?`<i>${eEsc(x.食数)}食</i>`:''}</div>`;
+  const P=[...new Set(L.map(x=>x.営業担当))].sort((a,b)=>L.filter(x=>x.営業担当===b).length-L.filter(x=>x.営業担当===a).length);
+  return `<section><h2>間が空いている「A」の客先<small>${L.length}社</small></h2><div class="body"><div class="n3p">${T.間}日以上、行った記録が無い所です。</div>${L.length?P.map(p=>{const l=L.filter(x=>x.営業担当===p);return (all?`<div class="n3h">${eEsc(p||'担当なし')}　${l.length}社</div>`:'')+l.slice(0,3).map(row).join('')+(l.length>3?`<details class="n3d"><summary>残りの${l.length-3}社を見る</summary>${l.slice(3).map(row).join('')}</details>`:'');}).join(''):'<div class="n3p">ありません</div>'}</div></section>`;
+}
+function n3Naoshi(L){
+  return L.length?`<section><h2>見込みの見直しで動いた客先<small>${L.length}社</small></h2><div class="body">${L.map(x=>`<div class="n3s" data-id="${eEsc(x.id)}" onclick="eOpen(this.dataset.id)" style="cursor:pointer"><b class="nm0">${eEsc(x.会社名)}</b>${n3Mark(x)}<i>${eEsc(x.営業担当)}</i></div>`).join('')}</div></section>`:'';
+}
 async function eNippo(day){
   document.getElementById('eFoot').hidden=true;
   const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -1589,13 +1641,15 @@ async function eNippo(day){
     const gs=r.all?r.groups.filter(g=>!/テスト/.test(g.name)):r.groups;
     const has=gs.filter(g=>g.recs.length),none=gs.filter(g=>!g.recs.length).map(g=>g.name);
     const tot=has.reduce((a,g)=>a+g.recs.length,0),nc=gs.reduce((a,g)=>a+(g.newCompanies||0),0),cd=gs.reduce((a,g)=>a+(g.cards||0),0);
-    const ab=g=>g.recs.filter(x=>/^[AB]/.test(x.見込み||'')).length,noNext=g=>g.recs.filter(x=>!String(x.次の訪問予定日||'').trim()).length;
-    const sumH=has.length?`<section><h2>今日のまとめ</h2><div class="body"><table class="ntab nsum"><thead><tr><th>営業</th><th>訪問</th><th>新しい会社</th><th>名刺</th><th>見込みA・B</th><th>次の訪問日が空</th></tr></thead><tbody>${has.map(g=>`<tr><td>${eEsc(g.name)}</td><td class="n">${g.recs.length}</td><td class="n">${g.newCompanies||0}</td><td class="n">${g.cards||0}</td><td class="n">${ab(g)}</td><td class="n${noNext(g)?' warn':''}">${noNext(g)}</td></tr>`).join('')}</tbody></table></div></section>`:'';
-    const ex=x=>[['次にやること','次'],['次の訪問予定日','次の訪問'],['提案した単価','提案単価'],['試食','試食']].filter(([k])=>String(x[k]||'').trim()).map(([k,l])=>`<span class="ex">${l}：${eEsc(x[k])}</span>`).join('');
-    const rowH=x=>`<tr data-id="${eEsc(x.id)}" onclick="eOpen(this.dataset.id)"><td>${eEsc(x.訪問時刻||'')}</td><td><b>${eEsc(x.会社名)}</b>${x.新規?'<span class="tag">新</span>':''}${x.緯度経度?` <a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">地図</a>`:''}</td><td data-l="見込み">${x.見込み?`<span class="tag ${eEsc(x.見込み.charAt(0))}">${eEsc(x.見込み.charAt(0))}</span>`:''}</td><td data-l="今の業者">${eEsc(x.今の弁当業者||'')}</td><td data-l="食数・単価" class="nm" data-cid="${eEsc(x.id)}"></td><td data-l="話した内容"><span style="white-space:pre-wrap">${eEsc(x.話した内容||'')}</span>${ex(x)}</td></tr>`;
-    document.getElementById('nRes').innerHTML=`<div class="hint" style="margin:6px 2px">${eEsc(r.day)}　訪問 ${tot}件・新しい会社 ${nc}社・名刺 ${cd}枚</div>`+sumH+(none.length&&has.length?`<div class="nnone">記録なし：${none.map(eEsc).join('・')}</div>`:'')+(has.length?has.map(g=>`<section><h2>${eEsc(g.name)}<small>訪問${g.recs.length}件${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body"><table class="ntab nrows"><thead><tr><th>時刻</th><th>会社</th><th>見込み</th><th>今の業者</th><th>食数・単価</th><th>話した内容</th></tr></thead><tbody>${g.recs.map(rowH).join('')}</tbody></table>${eGpsHtml(g)}</div></section>`).join(''):'<div class="hint">この日の営業の記録はありません</div>');
+    const ab=g=>g.recs.filter(x=>/^[AB]/.test(x.見込み||'')).length,noNext=g=>g.recs.filter(x=>x.次?x.次.k==='nai':!String(x.次の訪問予定日||'').trim()).length;
+    const T=r.三||null,NL=T?T.見直し.filter(x=>!r.all||!/テスト/.test(x.営業担当)):[],nai=has.reduce((a,g)=>a+noNext(g),0);
+    const n3Top=T&&(has.length||NL.length)?`<div class="n3k"><div><b>${tot}件</b><span>訪問</span></div><div><b>${n3Up(has,NL)}件</b><span>見込みが上がった</span></div><div class="${nai?'r':''}"><b>${nai}件</b><span>次に行く日が無い</span></div></div>`:'';
+    const sumH=has.length?`<section><h2>担当ごとのまとめ</h2><div class="body">${has.map(g=>`<div class="n3s"><b class="nm0">${eEsc(g.name)}</b><i>訪問 ${g.recs.length}件</i><i>見込みA・B ${ab(g)}件</i>${g.newCompanies?`<i>新しい会社 ${g.newCompanies}社</i>`:''}${g.cards?`<i>名刺 ${g.cards}枚</i>`:''}${noNext(g)?`<i class="n3w">次に行く日が無い ${noNext(g)}件</i>`:''}</div>`).join('')}</div></section>`:'';
+    const ex=x=>[['次にやること','次にやること'],['提案した単価','提案した単価'],['試食','試食']].filter(([k])=>String(x[k]||'').trim()).map(([k,l])=>`<div>${l}　${eEsc(x[k])}</div>`).join('');
+    const rowH=x=>`<div class="n3v" data-id="${eEsc(x.id)}" onclick="eOpen(this.dataset.id)"><time>${eEsc(x.訪問時刻||'')}</time><div><span class="na">${eEsc(x.会社名)}</span>${x.新規?'<span class="tag">新</span>':''}${x.緯度経度?`<a href="https://www.google.com/maps?q=${eEsc(x.緯度経度)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">地図</a>`:''}<div>${x.今の弁当業者?`<i>今の業者 ${eEsc(x.今の弁当業者)}</i>`:''}<i class="nm" data-cid="${eEsc(x.id)}"></i></div>${n3Mark(x.動き,String(x.見込み||'').charAt(0))}<span style="white-space:pre-wrap">${eEsc(x.話した内容||'')}</span>${ex(x)}${x.次?n3Next(x.次):(x.次の訪問予定日?`<div>次に行く日　${eEsc(x.次の訪問予定日)}</div>`:'')}</div></div>`;
+    document.getElementById('nRes').innerHTML=`<div class="n3h">${n3Hi(r.day)}（${'日月火水木金土'[new Date(nDay+'T00:00:00Z').getUTCDay()]}）</div>`+n3Top+(nc||cd?`<div class="n3p">${[nc?'新しい会社 '+nc+'社':'',cd?'名刺 '+cd+'枚':''].filter(Boolean).join('　')}</div>`:'')+sumH+(none.length&&has.length?`<div class="nnone">記録なし：${none.map(eEsc).join('・')}</div>`:'')+(has.length?has.map(g=>`<section><h2>${eEsc(g.name)}<small>訪問${g.recs.length}件${g.newCompanies?'・新しい会社'+g.newCompanies:''}${g.cards?'・名刺'+g.cards+'枚':''}</small></h2><div class="body">${g.recs.map(rowH).join('')}${eGpsHtml(g)}</div></section>`).join(''):'<div class="n3p">この日の営業の記録はありません</div>')+n3Naoshi(NL)+n3Aida(T,r.all);
     /* C：今の食数・単価は、見込み客の一覧と同じ「その会社で分かっている一番新しい値」をあとから入れる */
-    eRun('eigyoReport',eCode()).then(d=>{const m={};(d.custs||[]).forEach(c=>{m[c[12]]=[c[4],c[5]]});document.querySelectorAll('#nRes td.nm').forEach(td=>{const v=m[td.dataset.cid];if(v&&(v[0]||v[1]))td.textContent=[v[0]?v[0]+'食':'',v[1]?(/円/.test(v[1])?v[1]:v[1]+'円'):''].filter(Boolean).join('・')})}).catch(()=>{});
+    eRun('eigyoReport',eCode()).then(d=>{const m={};(d.custs||[]).forEach(c=>{m[c[12]]=[c[4],c[5]]});document.querySelectorAll('#nRes .nm').forEach(td=>{const v=m[td.dataset.cid];if(v&&(v[0]||v[1]))td.textContent=[v[0]?v[0]+'食':'',v[1]?(/円/.test(v[1])?v[1]:v[1]+'円'):''].filter(Boolean).join('　')})}).catch(()=>{});
     try{ const jm=await eRun('jimuMieru',eCode(),nDay.replace(/-/g,'/')); if(jm) document.getElementById('nRes').insertAdjacentHTML('afterbegin',mieruHtml(jm)); }catch(e){}
   }catch(e){document.getElementById('nRes').innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
   window.scrollTo(0,0);
