@@ -54,6 +54,9 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 @media (prefers-reduced-motion:reduce){#ya{animation:none}}
 @media (max-height:600px){#an li{min-height:56px;padding:5px 0}#an header{grid-template-columns:44px 1fr;margin-bottom:6px}#an header img{width:44px;height:44px;border-radius:10px}#an{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}#an h1{font-size:19px}#an li b{font-size:18px}.e{height:42px}#ato{min-height:48px;margin-bottom:8px}}
 .n{display:inline-block}
+/* kaline（2026-12-25）：裏で先に開いておき、押したら出すだけ */
+#kl{flex:none;min-height:62px;border:0;border-top:1px solid var(--line);background:#0b4f8f;color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}#kl b{min-width:32px;height:32px;border-radius:16px;background:#d1131f;color:#fff;font-size:18px;display:grid;place-items:center;padding:0 9px}
+#kw{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;z-index:2;background:#e5eef6}#kw.ura{visibility:hidden;pointer-events:none}#kw iframe{width:100%;height:100%;border:0;display:block}
 /* いつ時点の数か */
 #obi{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding:9px 18px;background:var(--soft);border-bottom:1px solid var(--line)}
 #obi b{font-size:21px;line-height:1.4;white-space:nowrap}#obi span{font-size:15px;color:var(--sub)}#obi.f span{color:var(--ac);font-weight:700}
@@ -65,7 +68,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 </style>
 </head>
 <body>
-<main id="naka" hidden><button type="button" id="oku" hidden>ホーム画面にアイコンを置く</button><div id="obi" role="status"><b id="itsu"></b><span id="jotai"></span></div><div id="waku"></div></main>
+<main id="naka" hidden><button type="button" id="oku" hidden>ホーム画面にアイコンを置く</button><div id="obi" role="status"><b id="itsu"></b><span id="jotai"></span></div><div id="waku"></div><button type="button" id="kl" hidden>kaline<b id="klN" hidden></b></button></main>
+<div id="kw" hidden></div>
 <div id="hone"><h1>社長手帳</h1><p>開いています</p><div><i style="width:45%"></i><i style="width:62%;height:56px"></i><i style="width:75%"></i><i></i><i style="width:92%"></i><i style="width:96%"></i><i style="width:88%"></i><i style="height:64px"></i><i style="height:64px"></i></div></div>
 <div id="mado" role="status" hidden><div><img src="icon-180.png" alt=""><p id="bun">開いています</p><button type="button" id="mou" hidden>もう一度開く</button><a id="saf" hidden>サファリで開く</a></div></div>
 <section id="an" aria-label="ホーム画面への置き方" hidden></section>
@@ -88,7 +92,7 @@ var KO='shacho_oki',DO='日月火水木金土',waku=null,ban2=0,now=null,saigo=0
 var W=function(){return [].map.call(arguments,function(s){return '<span class="n">'+s+'</span>';}).join('');};
 function mado(t,mou){$('bun').innerHTML=t;$('mou').hidden=!mou;$('saf').hidden=true;$('mado').hidden=false;$('hone').hidden=true;}
 function kesu(){hazusu();if(waku){waku.remove();waku=null;}now=null;$('naka').hidden=$('an').hidden=$('ya').hidden=true;}
-function dame(){kesu();mado(W('このリンクでは','開けません。','LINEに届いた','「社長手帳」のリンクを','押してください。'));}
+function dame(){klKesu();kesu();mado(W('このリンクでは','開けません。','LINEに届いた','「社長手帳」のリンクを','押してください。'));}
 function suteru(){try{localStorage.removeItem(KO);}catch(e){}}
 
 /* 前の中身は、印を鍵にして読めない形でスマホの中に置く。印が無い・ちがうと、開けない */
@@ -157,11 +161,18 @@ function kakunin(){
     if(!r||!r.d||(!r.h&&!now))throw new Error('ng');
     var o={v:r.v,h:r.h||now.h,d:r.d,s:r.h?'':now.s};
     if(!now||r.h||!waku)egaku(o);else{now=o;itsu();waku.contentWindow.postMessage({shin:JSON.stringify(r.d)},'*');}
-    saigo=Date.now();jotai('最新です');oku(o,g);return r.d;
+    saigo=Date.now();jotai('最新です');oku(o,g);setTimeout(klHajime,300);return r.d;
   });
   mati.catch(function(){if(g!==ban2)return;mati=null;if($('mado').hidden)todokanai();});
   return mati;
 }
+/* kaline：本人かは社長手帳の印で確かめ、開く住所はグーグルから受け取る。住所（印入り）は、どこにも書かない */
+var klW=null,klM=0;
+function klKesu(){if(klW)klW.remove();klW=null;$('kw').hidden=true;$('kw').className='';$('kl').hidden=true;}
+function klHajime(){if(klW||klM||!K)return;klM=1;kiku('shachoKaline',[]).then(function(r){klM=0;if(!r||!/^https:\/\/katsue-king\.github\.io\/haiso-chumon\/shirase\/talk-tameshi\/#/.test(r.u||''))return;
+  klW=document.createElement('iframe');klW.name='shacho-kaline';klW.title='kaline';klW.src=r.u;$('kw').className='ura';$('kw').hidden=false;$('kw').appendChild(klW);$('kl').hidden=false;}).catch(function(){klM=0;});}
+$('kl').onclick=function(){if(klW)$('kw').className='';};
+addEventListener('message',function(e){if(!klW||e.source!==klW.contentWindow||e.origin!==location.origin||!e.data)return;var d=e.data.kaline;if(d==='tojiru')$('kw').className='ura';if(d==='kazu'){var n=Number(e.data.n)||0;$('klN').hidden=!n;$('klN').textContent=n>99?'99+':n;}});
 function todokanai(){
   var d=navigator.onLine===false;
   if(now)return jotai(d?'電波なし。前に見た数です':'つながりません。前に見た数です',true);
