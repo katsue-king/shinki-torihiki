@@ -645,6 +645,7 @@ whoAmI(); gnHajime(loadDraft()); if(getVal('GoogleマップURL'))showMapView({ur
   #eigyo .row:first-child{border-top:0}
   #eigyo .tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--acc2);color:var(--acc);margin-left:6px;white-space:nowrap}
   #eigyo .tag.A{background:#fde7e2;color:#b3401f}#eigyo .tag.B{background:#fff4e5;color:#a0600a}#eigyo .tag.C{background:#e8f0fb;color:#2f5d9a}#eigyo .tag.D{background:#eee;color:#777}#eigyo .tag.契約済み{background:#e3f4e5;color:#2e7d32}#eigyo .tag.見送り{background:#eee;color:#888}
+  #eigyo .mnB{display:block;width:100%;font-size:20px;text-align:left;padding:15px 14px;margin:0 0 8px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}#eigyo .mnB b{display:inline-block;width:34px;font-size:24px;color:var(--acc)}#eigyo .mnB:active{background:var(--acc2)}
   #eigyo .rpTabs{display:flex;gap:4px;margin-bottom:8px}#eigyo .rpTabs button{flex:1;font-size:14px;padding:9px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub)}#eigyo .rpTabs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:bold}
   #eigyo .rpCtl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#eigyo .rpCtl select,#eigyo .rpCtl input{flex:1 1 45%;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
   #eigyo .rpT{width:100%;border-collapse:collapse;font-size:14px}#eigyo .rpT th,#eigyo .rpT td{border-bottom:1px solid var(--line);padding:8px 4px;text-align:left}#eigyo .rpT tr{cursor:pointer}
@@ -1249,14 +1250,47 @@ async function eHome(){
   const m=document.getElementById('eigyo');
   const code=eCode();
   if(!code){m.innerHTML=`<section><h2>合言葉</h2><div class="body"><div class="f"><label>自分の合言葉</label><input type="text" id="eCodeIn" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div><button class="big" onclick="eSetCode()">はじめる</button></div></section>`;return;}
-  m.innerHTML=`<button class="big" onclick="eQuick()">&#x270F;&#xFE0F; かんたん入力（訪問の記録）</button><button class="big sub" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eReport()">&#x1F4CA; 見込み客の一覧・ランク別の集計</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先${eKatsue()?'と競合':''}）</button><button class="big sub" id="eInout" hidden onclick="location.href='inout.html'" style="border-color:#1f6b4f;color:#1f6b4f">&#x1F4C8; イン・アウト（取った・取られた）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
+  m.innerHTML=`<button class="big" id="mnBtn" hidden onclick="mnOpen()" style="background:#b3401f"></button><button class="big" onclick="eQuick()">&#x270F;&#xFE0F; かんたん入力（訪問の記録）</button><button class="big sub" onclick="eShoot(false)">&#x1F4F7; 名刺を撮る（新しい会社）</button><button class="big sub" onclick="eNear()">&#x1F4CD; 現在地から会社を選ぶ</button><button class="big sub" onclick="eEdit(null)">名刺なしで会社を登録する</button><button class="big sub" onclick="eCardList()">&#x1F4C7; 名刺一覧・さがす</button><button class="big sub" onclick="eNippo()">&#x1F4CB; 日報</button><button class="big sub" onclick="eReport()">&#x1F4CA; 見込み客の一覧・ランク別の集計</button><button class="big sub" onclick="eMap()">&#x1F5FA; 地図（営業先${eKatsue()?'と競合':''}）</button><button class="big sub" id="eInout" hidden onclick="location.href='inout.html'" style="border-color:#1f6b4f;color:#1f6b4f">&#x1F4C8; イン・アウト（取った・取られた）</button><section><h2>自分の営業先 <small id="eCnt"></small></h2><div class="body" id="eList"><div class="hint">読み込み中…</div></div></section>`;
   try{const io=document.getElementById('eInout');const ck='inout_ok';if(!eKatsue()){io.remove();throw 0;} // イン・アウトは勝江さんだけ（2026-12-17）
   if(localStorage.getItem(ck)==='1')io.hidden=false;eRun('inoutCanSee',code).then(v=>{io.hidden=!v;try{localStorage.setItem(ck,v?'1':'0')}catch(e){}}).catch(()=>{});}catch(e){}
+  mnKazu(code);
   try{
     E.list=await eRun('eigyoList',code);
     document.getElementById('eCnt').textContent=E.list.length+'件';
     document.getElementById('eList').innerHTML=E.list.length?E.list.map((r,i)=>`<div class="row" onclick="eOpen('${eEsc(r.id)}')"><div><b>${eEsc(r.会社名)}</b><small style="display:block;color:var(--sub)">${eEsc(r.担当者名||'')}　最終訪問 ${eEsc(r.最終訪問日||'')}${r.営業担当?'　'+eEsc(r.営業担当):''}</small></div><div>${r.見込み?`<span class="tag ${eEsc(r.見込み.charAt(0))}">${eEsc(r.見込み.charAt(0))}</span>`:''}<span class="tag ${eEsc(r.状態)}">${eEsc(r.状態)}</span></div></div>`).join(''):'<div class="hint">まだありません。名刺を撮って登録してください。</div>';
   }catch(e){document.getElementById('eList').innerHTML='<div class="hint">'+eEsc(e.message||e)+'</div>';}
+}
+// ----- 見込みの見直し（2026-12-25）。1社ずつ、1回押すだけ -----
+let MN={L:[],i:0,ato:[]};
+async function mnKazu(code){
+  try{const r=await eRun('minaoshiList',code);MN={L:r.L,i:0,ato:[]};const b=document.getElementById('mnBtn');if(!b||!r.L.length)return;
+    b.textContent='見込みを見直す　あと'+r.L.length+'社';b.hidden=false;}catch(e){}
+}
+function mnOpen(){window.scrollTo(0,0);mnDraw();}
+function mnHi(d){const p=String(d||'').split('/');return p.length===3?(p[0]===String(new Date().getFullYear())?'':p[0]+'年')+Number(p[1])+'月'+Number(p[2])+'日':'';}
+function mnDraw(){
+  MN.t=Date.now();
+  const m=document.getElementById('eigyo'),x=MN.L[MN.i];
+  const modoru=MN.ato.length?'<button class="big sub" onclick="mnModosu()">1つ前をやり直す</button>':'';
+  if(!x){m.innerHTML=`<section><h2>見込みの見直し</h2><div class="body"><p style="font-size:20px;font-weight:bold;margin:12px 0">全部終わりました</p>${modoru}<button class="big" onclick="eHome()">戻る</button></div></section>`;return;}
+  const B=[['A','2か月以内に決まりそう'],['B','話は聞いてくれる'],['C','まだわからない'],['D','今は無理']];
+  m.innerHTML=`<section><h2>見込みの見直し<small>あと${MN.L.length-MN.i}社</small></h2><div class="body">
+   <div style="font-size:24px;font-weight:bold;line-height:1.35">${eEsc(x.n)}</div>
+   <div style="font-size:17px;margin:6px 0">${x.d?'最後に行った日　'+mnHi(x.d):''}${x.s?'　'+x.s+'食':''}</div>
+   ${x.w?`<div style="font-size:17px;line-height:1.6;background:var(--acc2);border-radius:10px;padding:10px;margin:8px 0">${eEsc(x.w)}</div>`:''}
+   <div style="font-size:17px;margin:12px 0 6px">${x.k==='A'?'今は「A」です。':'まだ付いていません。'}今の見込みは？</div>
+   ${B.map(([k,t])=>`<button class="mnB" onclick="mnPut('${k}')"><b>${k}</b>${t}</button>`).join('')}
+   <div style="display:flex;gap:8px"><button class="mnB" onclick="mnPut('契約済み')">もう取れた</button><button class="mnB" onclick="mnPut('見送り')">見送り</button></div>
+   ${modoru}<button class="big sub" onclick="eHome()">今日はここまで</button></div></section>`;
+}
+async function mnPut(v){
+  if(Date.now()-MN.t<350)return; // 続けて2回押した時に、次の会社まで決めない
+  const x=MN.L[MN.i],a={i:MN.i,id:x.id,mae:null};MN.ato.push(a);MN.i++;window.scrollTo(0,0);mnDraw();
+  a.p=eRun('minaoshiPut',eCode(),x.id,v).then(r=>{a.mae=r.mae;}).catch(e=>{MN.ato=MN.ato.filter(y=>y!==a);MN.L.push(x);toast('入りませんでした。最後にもう一度出します');mnDraw();});
+}
+async function mnModosu(){
+  const a=MN.ato.pop();if(!a)return;await a.p;if(!a.mae){mnDraw();return;}
+  try{await eRun('minaoshiPut',eCode(),a.id,'',a.mae);MN.i=a.i;mnDraw();}catch(e){MN.ato.push(a);toast('戻せませんでした。もう一度押してください');}
 }
 function eSetCode(){const v=document.getElementById('eCodeIn').value.trim();if(!v)return;setVal('合言葉',v);try{localStorage.setItem('shinki_code',v);}catch(e){}saveDraft(false);eHome();}
 function eShoot(second){E.second=second;E.front=null;camOpen('表');}
