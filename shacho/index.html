@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #naka{display:flex;flex-direction:column;background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
 #waku{flex:1;position:relative;min-height:0}#utsu{position:absolute;inset:0;z-index:1;overflow:hidden;contain:strict;background:var(--bg)}
 #waku iframe{position:absolute;inset:0;height:100%;width:100%;border:0;display:block;min-height:0}
-#oku{flex:none;border:0;border-bottom:1px solid var(--line);background:var(--soft);min-height:50px;font-size:17px;font-weight:700}
+#oku{flex:none;border:0;background:var(--ac);color:var(--bg);min-height:54px;font-size:19px;font-weight:700}
 #mado{background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px;z-index:2}
 #mado p{margin:0 0 18px;font-size:21px;line-height:1.7}#mado img{width:88px;height:88px;border-radius:20px;margin-bottom:20px}
 #mado button,#mado a{display:inline-block;min-height:56px;padding:13px 30px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-size:19px;font-weight:700;text-decoration:none}
@@ -48,6 +48,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #ya.migi{right:12px}#ya.naka{left:0;right:0}
 #ya.ue{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 4px);right:12px;flex-direction:column-reverse;animation-name:v}#ya.ue svg{transform:rotate(180deg)}
 #an.ue{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}
+#an{padding-bottom:150px!important}#ya.dai span{font-size:21px;background:var(--ac);color:var(--bg);border-radius:10px;padding:4px 12px}#ya.dai svg{width:60px;height:68px}
+#chu{margin:0 0 8px;padding:10px 12px;border:3px solid var(--ac);border-radius:10px;font-size:19px;font-weight:700}
 @keyframes u{50%{transform:translateY(-9px)}}@keyframes v{50%{transform:translateY(9px)}}
 @media (prefers-reduced-motion:reduce){#ya{animation:none}}
 @media (max-height:600px){#an li{min-height:56px;padding:5px 0}#an header{grid-template-columns:44px 1fr;margin-bottom:6px}#an header img{width:44px;height:44px;border-radius:10px}#an{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}#an h1{font-size:19px}#an li b{font-size:18px}.e{height:42px}#ato{margin-top:2px}}
@@ -126,7 +128,7 @@ function egaku(o){
   waku=document.createElement('iframe');waku.title='社長手帳';waku.setAttribute('sandbox','allow-scripts');waku.referrerPolicy='no-referrer';
   waku.srcdoc=o.h.replace('</head>',function(){return NAKA+'</head>';}).replace('<?!= D ?>',function(){return j(o.d);}).replace('<?!= K ?>','""');
   waku.onload=function(){$('hone').hidden=true;};
-  now=o;$('mado').hidden=true;$('naka').hidden=false;$('waku').appendChild(waku);itsu();annai();
+  now=o;$('mado').hidden=true;$('naka').hidden=false;$('waku').appendChild(waku);itsu();$('oku').hidden=!(ai&&!hako&&K); // 先に数を見せる。アイコンの置き方は、上のボタンを押した時だけ（2026-12-25 社長が説明の画面で止まった）
 }
 function itsu(){var a=now.d.at,t=new Date(a+324e5),z=function(n){return(n<10?'0':'')+n;};$('itsu').textContent=a?(t.getUTCMonth()+1)+'月'+t.getUTCDate()+'日（'+DO[t.getUTCDay()]+'）'+t.getUTCHours()+':'+z(t.getUTCMinutes())+'の数':'数は、まだありません';}
 function jotai(t,f){$('jotai').textContent=t;$('obi').className=f?'f':'';}
@@ -185,8 +187,6 @@ var KY='<svg viewBox="0 0 24 24"><path d="M8 9H6v12h12V9h-2M12 15V2.5M8.2 6.2 12
 function dan(n,b,s,e){return '<li><i>'+n+'</i><div><b>'+b+'</b>'+(s?'<small>'+s+'</small>':'')+'</div><span class="e">'+e+'</span></li>';}
 function annai(){
   if(!ai||hako||!K||!$('an').hidden)return;
-  var toji='';try{toji=sessionStorage.getItem('shacho_an');}catch(e){}
-  if(toji){$('oku').hidden=false;return;}
   var ue=ipad||!saf,atarashii=saf&&!ipad&&ban>=26,L=[],n=1;
   if(atarashii){
     L.push(dan(n++,W('右下の','「…」を押す'),W('「…」が無い時は、','2を押す','（下のまん中）'),TN));
@@ -195,13 +195,15 @@ function annai(){
   L.push(dan(n++,W('「ホーム画面に追加」'),atarashii||ue?W('見えない時は、','「表示を増やす」を押し、','下へ動かす'):W('見えない時は、','下へ動かす'),TS));
   L.push(dan(n++,W('右上の','「追加」を押す'),'','追加'));
   $('an').className=ue?'ue':'';
-  $('an').innerHTML='<header><img src="icon-180.png" alt=""><h1>'+W('このアイコンを','ホーム画面に置く')+'</h1></header><ol>'+L.join('')+'</ol><button type="button" id="ato">置かずに中身を見る</button>';
+  $('an').innerHTML='<header><img src="icon-180.png" alt=""><h1>'+W('このアイコンを','ホーム画面に置く')+'</h1></header><p id="chu" hidden>'+W('ここは絵です。','矢印の先にある、','画面の端のボタンを','押してください。')+'</p><ol>'+L.join('')+'</ol><button type="button" id="ato">やめて、数の画面へもどる</button>';
   $('ya').className=ue?'ue':atarashii?'migi':'naka';
-  $('ya').innerHTML='<span>ここを押す</span>'+YA;
+  $('ya').innerHTML='<span>このボタンを押す</span>'+YA;
   $('an').hidden=$('ya').hidden=false;$('oku').hidden=true;
-  $('ato').onclick=function(){$('an').hidden=$('ya').hidden=true;$('oku').hidden=false;try{sessionStorage.setItem('shacho_an','1');}catch(e){}};
+  $('ato').onclick=function(){$('an').hidden=$('ya').hidden=true;$('oku').hidden=false;};
+  // 絵を押した時は、本物のボタンの場所を大きく示す
+  [].forEach.call($('an').querySelectorAll('.e'),function(x){x.onclick=function(){var y=$('ya');y.classList.remove('dai');void y.offsetWidth;y.classList.add('dai');$('chu').hidden=false;$('chu').scrollIntoView({block:'nearest'});};});
 }
-$('oku').onclick=function(){try{sessionStorage.removeItem('shacho_an');}catch(e){}annai();};
+$('oku').onclick=annai;
 
 /* ラインの中の画面で開いた時：いつものブラウザで開き直す */
 if(!K)dame();
